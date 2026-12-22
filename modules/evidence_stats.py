@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from typing import Sequence
 
 import numpy as np
-from scipy.stats import binomtest, nbinom
+from scipy.stats import beta, binomtest, nbinom
 
 RISING, DECLINING, STABLE, INSUFFICIENT = "rising", "declining", "stable", "insufficient_data"
 
@@ -30,6 +30,7 @@ SENTIMENT_ALERT_ALPHA = 0.01  # per check, for the sentiment-drop alert
 MIN_SENTIMENT_MOVE = 0.05     # smaller moves are not worth reporting, however certain
 PERMUTATIONS = 5000
 
+WIN_RATE_CONFIDENCE = 0.95
 SEVERITY_PRIOR_REVIEWS = 10   # an average topic's worth of evidence added to each topic
 
 
@@ -201,3 +202,14 @@ def sentiment_trend(change: float | None, pvalue: float | None, alpha: float = S
 def shrink(mean: float, n: int, overall_mean: float, prior_n: int = SEVERITY_PRIOR_REVIEWS) -> float:
     """Pull a small group's mean towards the overall mean; large groups barely move."""
     return (n * mean + prior_n * overall_mean) / (n + prior_n)
+
+
+def rate_interval(successes: int, total: int) -> tuple[float, float] | None:
+    """95% Jeffreys interval for a rate, or None without data. 3 of 5 gives 21% to 91%."""
+    if total <= 0:
+        return None
+    tail = (1 - WIN_RATE_CONFIDENCE) / 2
+    failures = total - successes
+    low = 0.0 if successes == 0 else float(beta.ppf(tail, successes + 0.5, failures + 0.5))
+    high = 1.0 if failures == 0 else float(beta.ppf(1 - tail, successes + 0.5, failures + 0.5))
+    return low, high

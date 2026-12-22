@@ -112,6 +112,11 @@ def _migrate(conn: sqlite3.Connection) -> None:
     """
     _copy_old_leads(conn)
 
+    if "reason_source" not in _columns(conn, "deals"):
+        conn.execute("ALTER TABLE deals ADD COLUMN reason_source TEXT NOT NULL DEFAULT 'rep'")
+        conn.execute("ALTER TABLE deals ADD COLUMN buyer_reason_category TEXT")
+        conn.execute("ALTER TABLE deals ADD COLUMN buyer_reason_text TEXT")
+
     if "is_synthetic" not in _columns(conn, "reviews"):
         conn.execute("ALTER TABLE reviews ADD COLUMN is_synthetic INTEGER NOT NULL DEFAULT 0")
         where = " OR ".join("author_id LIKE ?" for _ in _SYNTHETIC_AUTHOR_PATTERNS)

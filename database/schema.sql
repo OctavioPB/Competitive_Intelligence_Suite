@@ -198,7 +198,21 @@ CREATE TABLE IF NOT EXISTS deals (
     closed_on       TEXT    NOT NULL,               -- ISO date
     created_by      TEXT,
     created_at      TEXT    NOT NULL,
-    is_synthetic    INTEGER NOT NULL DEFAULT 0
+    is_synthetic    INTEGER NOT NULL DEFAULT 0,
+    reason_source   TEXT    NOT NULL DEFAULT 'rep', -- rep | buyer: who gave reason_category / reason_text
+    buyer_reason_category TEXT,                     -- the buyer's own reason, when the rep's is kept above
+    buyer_reason_text     TEXT
+);
+
+-- Which battlecard version was opened. Written only when BATTLECARD_USAGE_LOG=true.
+CREATE TABLE IF NOT EXISTS battlecard_usage (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    competitor_name TEXT    NOT NULL,
+    card_version    TEXT,                           -- generated_at of the card
+    user_email      TEXT,
+    action          TEXT    NOT NULL,               -- view | export | deal
+    deal_id         INTEGER REFERENCES deals(id) ON DELETE SET NULL,
+    used_at         TEXT    NOT NULL                -- ISO UTC
 );
 
 CREATE INDEX IF NOT EXISTS idx_deals_comp ON deals(competitor_name, closed_on);

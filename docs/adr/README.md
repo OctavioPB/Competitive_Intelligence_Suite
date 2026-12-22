@@ -18,7 +18,7 @@ These records turn [RESEARCH.md](../RESEARCH.md) into decisions the code can fol
 | [0010](0010-read-only-mcp-server.md) | Offer a read-only MCP server over the existing API | Proposed | 3 | 0001, 0009 |
 | [0011](0011-product-change-snapshots.md) | Watch product pages with snapshots; flag stale battlecards | Proposed | 3 | 0009 |
 | [0012](0012-switching-map.md) | Build the switching map only if enough comparisons exist | Proposed | 3 | 0007 |
-| [0013](0013-measure-win-loss-impact.md) | Record who gave each deal reason, and measure battlecard impact | Proposed | 3 | – |
+| [0013](0013-measure-win-loss-impact.md) | Record who gave each deal reason, and measure battlecard impact | **Accepted**, 6 and 7 wait for deals | 3 | – |
 | [0014](0014-event-impact-estimates.md) | Report event impact as an estimate against controls | Proposed | 4 | 0004, 0007 |
 | [0015](0015-ai-visibility-tracking.md) | Track AI-assistant visibility with a fixed question panel | Proposed | 4 | – |
 | [0016](0016-learned-lead-scoring.md) | Learn lead scores from outcomes once there are enough | Step 1 **accepted** | 4 | 0002 |

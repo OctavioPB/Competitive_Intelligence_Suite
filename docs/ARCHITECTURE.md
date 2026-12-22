@@ -77,6 +77,7 @@ rivalsense/
 │   ├── auth.py                    # Users, scrypt passwords, sessions, login throttling
 │   ├── winloss.py                 # Deals and the deal-reason vs review-complaint cross-check
 │   ├── ask.py                     # Review embeddings index, retrieval and cited answers
+│   ├── battlecard_usage.py        # Opt-in log of which card version was opened
 │   ├── pain_point_radar.py        # M01
 │   ├── sentiment_timeline.py      # M02
 │   ├── feature_wish_miner.py      # M03
@@ -130,7 +131,7 @@ rivalsense/
 ├── database/
 │   ├── schema.sql             # reviews, processed_reviews, digests, pricing_snapshots, job_postings,
 │   │                          # alert_history, prospect_leads, lead_stage_history, competitors, own_features,
-│   │                          # users, sessions, deals, review_embeddings
+│   │                          # users, sessions, deals, battlecard_usage, review_embeddings
 │   └── db.py                  # SQLite helpers (query_df, query_rows, execute, executemany)
 │
 └── tests/
@@ -141,6 +142,7 @@ rivalsense/
     ├── test_platform.py        # 28 tests (auth, settings, win/loss, Ask RivalSense)
     ├── test_pipeline.py        # 21 tests
     ├── test_leads.py           # 17 tests (sources, CSV import, retention, stage history)
+    ├── test_winloss.py         # 9 tests (reason source, win-rate range, battlecard usage)
     ├── test_llm.py             # 23 tests (unusable answers, schemas, outside text)
     ├── test_evidence.py        # 32 tests (false-alarm rates, verified quotes, computed figures)
     └── test_modules.py         # 43 tests (all modules)

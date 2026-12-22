@@ -26,5 +26,5 @@ Daily-workflow views on top of the modules:
 | **Alert history** | Alerts are stored with a status (new / seen / dismissed); an ongoing signal stays one alert and reaches Slack once |
 | **Prospect pipeline** | Every lead found is kept with a stage (new → contacted → replied → opportunity, or not a fit) and a note |
 | **Ask RivalSense** | Chat over every stored review: semantic search (the pipeline's sentence-transformer vectors) + a Claude answer that cites its reviews as [n]; without an API key it returns the matching reviews |
-| **Win / Loss** | Reps log why each deal was won or lost; each reason area is set against the share of that competitor's review complaints (contested / their strength / proven angle / untapped) |
+| **Win / Loss** | Reps log why each deal was won or lost; each reason area is set against the share of that competitor's review complaints (contested / their strength / proven angle / untapped). Conclusions need at least 10 deals, win rates show their likely range, and a buyer's own reason can be added next to the rep's |
 | **Settings** | Competitors (and all their sources) and your own features, edited in the UI and stored per database; admins also manage user accounts |

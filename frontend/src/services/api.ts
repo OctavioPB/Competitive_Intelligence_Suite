@@ -112,6 +112,11 @@ export interface Battlecard {
   feature_gaps: FeatureGap[]
 }
 
+export interface BattlecardUsage {
+  enabled:  boolean
+  versions: { competitor: string; card_version: string | null; views: number; exports: number; deals: number; last_used: string }[]
+}
+
 export type AlertType =
   | 'sentiment_drop'
   | 'negative_news'
@@ -485,6 +490,7 @@ export interface SettingsData {
 }
 
 export type DealOutcome = 'won' | 'lost'
+export type ReasonSource = 'rep' | 'buyer'
 
 export interface Deal {
   id:              number
@@ -493,6 +499,9 @@ export interface Deal {
   reason_category: string
   reason_label:    string
   reason_text:     string | null
+  reason_source:   ReasonSource
+  /** The rep's own reason, when the buyer gave a different account. */
+  rep_reason:      { category: string; label: string; text: string | null } | null
   deal_name:       string | null
   amount:          number | null
   closed_on:       string
@@ -519,6 +528,10 @@ export interface WinLoss {
   won:             number
   lost:            number
   win_rate:        number | null
+  /** 95% interval; null without deals. */
+  win_rate_interval: [number, number] | null
+  buyer_reasons:   number
+  min_deals_for_reading: number
   amount_lost:     number | null
   categories:      WinLossCategory[]
   is_synthetic:    boolean
@@ -534,6 +547,8 @@ export interface DealInput {
   deal_name?:      string
   amount?:         number | null
   closed_on?:      string
+  reason_source?:  ReasonSource
+  used_battlecard?: boolean
 }
 
 export interface AskSource {
@@ -596,6 +611,8 @@ export const api = {
   winloss: {
     get:    (competitor: string) => request<WinLoss>(`/winloss?competitor=${encodeURIComponent(competitor)}`),
     add:    (deal: DealInput) => request<Deal>('/winloss/deals', json('POST', deal)),
+    addBuyerReason: (id: number, reason_category: string, reason_text: string) =>
+      request<Deal>(`/winloss/deals/${id}/buyer-reason`, json('POST', { reason_category, reason_text })),
     remove: (id: number) => request<{ ok: boolean }>(`/winloss/deals/${id}`, json('DELETE')),
   },
 
@@ -644,6 +661,9 @@ export const api = {
   },
 
   battlecard: {
+    usage: () => request<BattlecardUsage>('/battlecard/usage'),
+    viewed: (competitor: string, card_version: string) =>
+      request<{ recorded: boolean }>('/battlecard/usage', json('POST', { competitor, card_version })),
     getCached: (competitor: string) =>
       request<Battlecard | null>(
         `/battlecard?competitor=${encodeURIComponent(competitor)}`,

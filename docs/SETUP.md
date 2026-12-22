@@ -64,6 +64,7 @@ SENDGRID_API_KEY=...     # weekly email digest
 DIGEST_EMAIL=...         # recipient for scheduled digest
 ANTHROPIC_MODEL=...      # override the Claude model for every module
 ENABLE_SCHEDULER=false   # run daily scrape / alerts / weekly digest inside the API process
+BATTLECARD_USAGE_LOG=false   # true records who opens which battlecard; check employee-data rules first
 CORS_ORIGINS=...         # extra browser origins allowed to call the API directly
 
 # CRM sync (optional) — "Send to HubSpot / Salesforce" on the Prospects page
