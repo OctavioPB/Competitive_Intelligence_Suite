@@ -495,7 +495,7 @@ class TestBattlecardGenerator:
 
         mock_pain.return_value = _PAIN_FIXTURE_5.copy()
         mock_wishes.return_value = pd.DataFrame()
-        mock_claude.return_value = _VALID_BATTLECARD_JSON
+        mock_claude.return_value = json.loads(_VALID_BATTLECARD_JSON)
 
         result = generate_battlecard("Salesforce")
 
@@ -504,45 +504,6 @@ class TestBattlecardGenerator:
         assert result["competitor"] == "Salesforce"
         assert isinstance(result["objections"], list)
         assert isinstance(result["feature_gaps"], list)
-
-    @patch("modules.battlecard_generator._save_battlecard")
-    @patch("modules.battlecard_generator._call_claude")
-    @patch("modules.battlecard_generator.extract_wishes")
-    @patch("modules.battlecard_generator.get_pain_points")
-    def test_repairs_malformed_json(
-        self, mock_pain, mock_wishes, mock_claude, mock_save
-    ) -> None:
-        """When the first response is invalid JSON, a second repair call must succeed."""
-        from modules.battlecard_generator import generate_battlecard
-
-        mock_pain.return_value = _PAIN_FIXTURE_5.copy()
-        mock_wishes.return_value = pd.DataFrame()
-        # First call: malformed JSON.  Second call (repair): valid JSON.
-        mock_claude.side_effect = ["{ invalid json {{", _VALID_BATTLECARD_JSON]
-
-        result = generate_battlecard("Salesforce")
-
-        assert "competitor" in result
-        assert mock_claude.call_count == 2, (
-            "Expected exactly 2 API calls: initial + repair"
-        )
-
-    @patch("modules.battlecard_generator._save_battlecard")
-    @patch("modules.battlecard_generator._call_claude")
-    @patch("modules.battlecard_generator.extract_wishes")
-    @patch("modules.battlecard_generator.get_pain_points")
-    def test_raises_when_repair_also_fails(
-        self, mock_pain, mock_wishes, mock_claude, mock_save
-    ) -> None:
-        """generate_battlecard() must raise ValueError if both JSON parse attempts fail."""
-        from modules.battlecard_generator import generate_battlecard
-
-        mock_pain.return_value = _PAIN_FIXTURE_5.copy()
-        mock_wishes.return_value = pd.DataFrame()
-        mock_claude.side_effect = ["{ broken {{", "still broken {{"]
-
-        with pytest.raises(ValueError, match="Failed to parse battlecard JSON"):
-            generate_battlecard("Salesforce")
 
     def test_battlecard_to_markdown_has_required_sections(self) -> None:
         """battlecard_to_markdown() must include all structural sections."""
@@ -590,7 +551,7 @@ class TestBattlecardGenerator:
 
         mock_pain.return_value = pd.DataFrame()
         mock_wishes.return_value = pd.DataFrame()
-        mock_claude.return_value = _VALID_BATTLECARD_JSON
+        mock_claude.return_value = json.loads(_VALID_BATTLECARD_JSON)
 
         result = generate_battlecard("Salesforce")
 
@@ -839,12 +800,14 @@ class TestHotProspectFinder:
         assert isinstance(result["company_signals"], list)
         assert "Salesforce" in result["suggested_angle"] or "pricing" in result["suggested_angle"]
 
-    def test_scan_reddit_raises_without_credentials(self, monkeypatch) -> None:
-        """scan_reddit() must raise RuntimeError when Reddit credentials are absent."""
+    def test_scan_reddit_needs_permission_and_credentials(self, monkeypatch) -> None:
         from modules.hot_prospect_finder import scan_reddit
+        from modules.lead_sources import SourceUnavailableError
 
-        monkeypatch.delenv("REDDIT_CLIENT_ID", raising=False)
-        monkeypatch.delenv("REDDIT_CLIENT_SECRET", raising=False)
-
-        with pytest.raises(RuntimeError, match="REDDIT_CLIENT_ID"):
+        monkeypatch.setenv("REDDIT_CLIENT_ID", "")
+        monkeypatch.delenv("REDDIT_COMMERCIAL_AGREEMENT", raising=False)
+        with pytest.raises(SourceUnavailableError, match="agreement"):
+            scan_reddit(["Salesforce"], ["CRM"])
+        monkeypatch.setenv("REDDIT_COMMERCIAL_AGREEMENT", "true")
+        with pytest.raises(SourceUnavailableError, match="REDDIT_CLIENT_ID"):
             scan_reddit(["Salesforce"], ["CRM"])

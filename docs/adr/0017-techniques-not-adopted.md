@@ -1,6 +1,6 @@
 # 0017: Techniques we will not adopt
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-21
 - **Research:** [section 4](../RESEARCH.md#4-considered-and-not-recommended)
 
@@ -26,3 +26,7 @@ Moving to PostgreSQL is a separate question, driven by several people writing at
 - Fake reviews remain a known limitation. The product should say that it reports what reviewers wrote.
 - Some features that demo well are left out on purpose.
 - Anyone proposing one of these should bring evidence that its "reconsider if" condition is met.
+
+## Implementation notes
+
+- Nothing to build. Accepting the record means a proposal for one of these techniques starts from its "reconsider if" column.

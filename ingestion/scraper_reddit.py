@@ -11,6 +11,7 @@ from prawcore.exceptions import PrawcoreException
 
 from config import CompetitorConfig
 from ingestion.scraper_g2 import ScrapingError
+from modules.lead_sources import SourceUnavailableError, require_reddit
 
 logger = logging.getLogger(__name__)
 
@@ -19,21 +20,17 @@ def _build_client() -> praw.Reddit:
     """Return a read-only PRAW client from environment variables.
 
     Raises:
-        ScrapingError: If any required credential env var is missing.
+        ScrapingError: If Reddit may not be used or is not configured (ADR 0002).
     """
-    client_id = os.getenv("REDDIT_CLIENT_ID", "")
-    client_secret = os.getenv("REDDIT_CLIENT_SECRET", "")
-    user_agent = os.getenv("REDDIT_USER_AGENT", "RivalSense/1.0")
-
-    if not client_id or not client_secret:
-        raise ScrapingError(
-            "REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET must be set to use the Reddit scraper."
-        )
+    try:
+        require_reddit()
+    except SourceUnavailableError as exc:
+        raise ScrapingError(str(exc)) from exc
 
     return praw.Reddit(
-        client_id=client_id,
-        client_secret=client_secret,
-        user_agent=user_agent,
+        client_id=os.getenv("REDDIT_CLIENT_ID"),
+        client_secret=os.getenv("REDDIT_CLIENT_SECRET"),
+        user_agent=os.getenv("REDDIT_USER_AGENT", "RivalSense/1.0"),
         read_only=True,
     )
 

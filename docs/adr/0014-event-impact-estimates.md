@@ -1,6 +1,6 @@
 # 0014: Report event impact as an estimate against controls
 
-- **Status:** Proposed, deferred to stage 4
+- **Status:** Proposed. Not built: waits for data
 - **Date:** 2026-12-21
 - **Research:** [3.5](../RESEARCH.md#35-impact-of-competitor-events)
 
@@ -32,3 +32,7 @@ The Sentiment Timeline places events above the curve and leaves readers to assum
 ## Reconsider when
 
 [0007](0007-aspect-level-opinions.md) is live, at least 26 weeks of real reviews exist, and a user has asked this question about a real event.
+
+## Implementation notes
+
+- Not started. It needs a longer history of real reviews than any database here holds, and comparable topics across competitors from [0007](0007-aspect-level-opinions.md).

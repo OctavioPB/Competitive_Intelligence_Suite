@@ -1,6 +1,6 @@
 # 0015: Track AI-assistant visibility with a fixed question panel
 
-- **Status:** Proposed, deferred to stage 4
+- **Status:** Proposed. Not built: needs a budget decision
 - **Date:** 2026-12-21
 - **Research:** [3.6](../RESEARCH.md#36-ai-assistant-visibility-tracker)
 
@@ -34,3 +34,7 @@ If built, it follows these rules:
 ## Reconsider when
 
 Stage 3 is complete, or a customer asks for it with a budget.
+
+## Implementation notes
+
+- Not started. It needs paid accounts with the assistants to be tracked, a question list agreed with marketing, and a recurring budget. These are the owner's choices, not technical ones.

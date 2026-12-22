@@ -17,6 +17,7 @@ const EXAMPLES = [
   'Why do customers say they are leaving Salesforce?',
   'What do HubSpot users say about pricing tiers?',
   'Which integrations do people complain about?',
+  'How many Salesforce complaints mention support?',
   'What do reviewers like about Pipedrive?',
 ]
 
@@ -72,6 +73,14 @@ function SourceCard({ s, highlighted, cited }: { s: AskSource; highlighted: bool
   )
 }
 
+const SEARCH_LABEL = { semantic: 'by meaning', hybrid: 'by meaning and keywords', keyword: 'by keywords' } as const
+
+function methodText(r: AskAnswer): string {
+  if (r.method === 'none') return ''
+  if (r.method === 'whole') return `Read all ${r.reviews_read} reviews and headlines in scope`
+  return `${r.mode === 'claude' ? 'Read the' : 'The'} ${r.reviews_read} best matches, found ${SEARCH_LABEL[r.method]}`
+}
+
 function AssistantMessage({ result }: { result: AskAnswer }) {
   const [highlight, setHighlight] = useState<number | null>(null)
   const [showAll, setShowAll] = useState(false)
@@ -99,11 +108,17 @@ function AssistantMessage({ result }: { result: AskAnswer }) {
       ) : (
         <div style={{ ...muted, fontSize: 13 }}>{result.answer}</div>
       )}
+      {result.mode === 'claude' && (
+        <div style={{ ...muted, fontSize: 11 }}>
+          {methodText(result)}
+          {result.queries.map((q, i) => <div key={i}>Counted in the database: {q}</div>)}
+        </div>
+      )}
       {result.sources.length > 0 && (
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
             <span style={{ ...muted, fontSize: 10, letterSpacing: '2px', textTransform: 'uppercase' }}>
-              Sources · {result.retrieval === 'semantic' ? 'semantic search' : 'keyword search'}
+              Sources{result.mode === 'retrieval' && ` · ${methodText(result)}`}
             </span>
             {result.mode === 'claude' && result.sources.length > visible.length && (
               <button onClick={() => setShowAll(true)} style={{ background: 'none', border: 'none', color: 'var(--link)', cursor: 'pointer', fontFamily: 'var(--fb)', fontSize: 11 }}>
@@ -191,7 +206,7 @@ export default function AskPage() {
               <div key={i} role="alert" style={{ ...card, padding: '12px 16px', fontFamily: 'var(--fb)', fontSize: 13, color: 'var(--status-red)' }}>{m.content}</div>
             )
           ))}
-          {busy && <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><Spinner /><span style={muted}>Searching reviews…</span></div>}
+          {busy && <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><Spinner /><span style={muted}>Reading reviews…</span></div>}
           <div ref={endRef} />
 
           <form onSubmit={submit} style={{ ...card, padding: 12, display: 'flex', gap: 10, alignItems: 'center', position: 'sticky', bottom: 16 }}>

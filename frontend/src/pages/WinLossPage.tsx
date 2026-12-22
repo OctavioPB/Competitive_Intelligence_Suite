@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, FormEvent } from 'react'
 import { api } from '../services/api'
-import type { DealOutcome, WinLoss, WinLossCategory } from '../services/api'
+import type { Deal, DealOutcome, ReasonSource, WinLoss, WinLossCategory } from '../services/api'
 import Eyebrow from '../components/Eyebrow'
 import Spinner from '../components/Spinner'
 import Toast from '../components/Toast'
@@ -33,12 +33,48 @@ function Bar({ share, color, label }: { share: number; color: string; label: str
   )
 }
 
+/** With few deals a percentage says more than the data does, so show the count. */
+function DealShare({ count, total, share, enough, color, label }: {
+  count: number; total: number; share: number; enough: boolean; color: string; label: string
+}) {
+  return enough ? <Bar share={share} color={color} label={label} /> : <span style={muted}>{count} of {total}</span>
+}
+
+function BuyerReason({ deal, labels, onSaved, onError }: {
+  deal: Deal; labels: Record<string, string>; onSaved: () => void; onError: (m: string) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const [category, setCategory] = useState(deal.reason_category)
+  const [text, setText] = useState('')
+  if (!open) return <button style={btnGhost} onClick={() => setOpen(true)}>Add buyer's reason</button>
+  return (
+    <form
+      style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}
+      onSubmit={(e) => {
+        e.preventDefault()
+        api.winloss.addBuyerReason(deal.id, category, text)
+          .then(() => { setOpen(false); onSaved() })
+          .catch((err) => onError(errorMessage(err, "Could not save the buyer's reason.")))
+      }}
+    >
+      <select style={{ ...inputStyle, width: 'auto' }} value={category} aria-label="Buyer's main reason" onChange={(e) => setCategory(e.target.value)}>
+        {Object.entries(labels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+      </select>
+      <input style={{ ...inputStyle, flex: 1, minWidth: 200 }} value={text} maxLength={2000} placeholder="What the buyer said" aria-label="What the buyer said" onChange={(e) => setText(e.target.value)} />
+      <button type="submit" style={btnGhost}>Save</button>
+      <button type="button" style={btnGhost} onClick={() => setOpen(false)}>Cancel</button>
+    </form>
+  )
+}
+
 function DealForm({ competitor, labels, onSaved, onError }: {
   competitor: string; labels: Record<string, string>; onSaved: () => void; onError: (m: string) => void
 }) {
-  const blank = { outcome: 'lost' as DealOutcome, reason_category: 'pricing', reason_text: '', deal_name: '', amount: '', closed_on: today() }
+  const blank = { outcome: 'lost' as DealOutcome, reason_category: 'pricing', reason_text: '', deal_name: '', amount: '', closed_on: today(), reason_source: 'rep' as ReasonSource, used_battlecard: false }
   const [f, setF] = useState(blank)
   const [busy, setBusy] = useState(false)
+  const [logsUse, setLogsUse] = useState(false)
+  useEffect(() => { api.battlecard.usage().then((u) => setLogsUse(u.enabled)).catch(() => {/* optional */}) }, [])
 
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -63,6 +99,12 @@ function DealForm({ competitor, labels, onSaved, onError }: {
           {Object.entries(labels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </label>
+      <label style={labelStyle}>Who gave the reason
+        <select style={inputStyle} value={f.reason_source} onChange={(e) => setF({ ...f, reason_source: e.target.value as ReasonSource })}>
+          <option value="rep">Our rep</option>
+          <option value="buyer">The buyer</option>
+        </select>
+      </label>
       <label style={{ ...labelStyle, gridColumn: 'span 2' }}>In their words
         <input style={inputStyle} value={f.reason_text} maxLength={2000} placeholder="e.g. Needed CPQ out of the box"
                onChange={(e) => setF({ ...f, reason_text: e.target.value })} />
@@ -76,6 +118,12 @@ function DealForm({ competitor, labels, onSaved, onError }: {
       <label style={labelStyle}>Closed on
         <input style={inputStyle} type="date" value={f.closed_on} max={today()} required onChange={(e) => setF({ ...f, closed_on: e.target.value })} />
       </label>
+      {logsUse && (
+        <label style={{ ...labelStyle, display: 'flex', gap: 8, alignItems: 'center' }}>
+          <input type="checkbox" checked={f.used_battlecard} onChange={(e) => setF({ ...f, used_battlecard: e.target.checked })} />
+          The battlecard was used
+        </label>
+      )}
       <button type="submit" style={btnGold} disabled={busy}>{busy ? 'Saving…' : 'Log deal'}</button>
     </form>
   )
@@ -128,8 +176,12 @@ export default function WinLossPage() {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16 }}>
                 <KpiCard label="Deals logged" value={String(data.deals)} sub={data.is_synthetic ? 'includes sample deals' : `against ${data.competitor}`} />
                 <KpiCard label="Win rate" value={data.win_rate === null ? '—' : `${Math.round(data.win_rate * 100)}%`}
-                         sub={`${data.won} won · ${data.lost} lost`}
-                         valueColor={data.win_rate !== null && data.win_rate < 0.5 ? 'var(--status-red)' : 'var(--status-green)'} />
+                         sub={data.win_rate_interval
+                           ? `${data.won} won of ${data.deals} · likely ${Math.round(data.win_rate_interval[0] * 100)}–${Math.round(data.win_rate_interval[1] * 100)}%`
+                           : 'no deals yet'}
+                         valueColor={!data.win_rate_interval || (data.win_rate_interval[0] < 0.5 && data.win_rate_interval[1] > 0.5)
+                           ? undefined
+                           : data.win_rate_interval[1] <= 0.5 ? 'var(--status-red)' : 'var(--status-green)'} />
                 <KpiCard label="Revenue lost" value={data.amount_lost ? `$${Math.round(data.amount_lost).toLocaleString()}` : '—'} sub="sum of lost deal amounts" />
                 <KpiCard label="Top loss reason" value={data.categories.slice().sort((a, b) => b.lost - a.lost)[0]?.lost ? data.categories.slice().sort((a, b) => b.lost - a.lost)[0].label : '—'} sub="most frequent" />
               </div>
@@ -141,6 +193,10 @@ export default function WinLossPage() {
                 </h2>
                 <p style={{ ...muted, margin: '0 0 14px' }}>
                   Share of lost and won deals per reason, next to the share of {data.competitor}'s review complaints in the same area.
+                  {' '}{data.buyer_reasons} of {data.deals} reasons came from the buyer; the rest are our reps' view.
+                  {(data.lost < data.min_deals_for_reading || data.won < data.min_deals_for_reading) && (
+                    <> Conclusions need {data.min_deals_for_reading} lost or {data.min_deals_for_reading} won deals. Until then you see counts.</>
+                  )}
                 </p>
                 {data.categories.length === 0 ? (
                   <div style={{ ...card, padding: 24, ...muted }}>No deals logged and no processed reviews yet for {data.competitor}.</div>
@@ -158,8 +214,8 @@ export default function WinLossPage() {
                               {c.label}
                               <div style={{ ...muted, fontWeight: 400, fontSize: 11 }}>{c.lost} lost · {c.won} won</div>
                             </td>
-                            <td style={{ padding: '12px 14px' }}><Bar share={c.lost_share} color="var(--status-red)" label="share of lost deals" /></td>
-                            <td style={{ padding: '12px 14px' }}><Bar share={c.won_share} color="var(--status-green)" label="share of won deals" /></td>
+                            <td style={{ padding: '12px 14px' }}><DealShare count={c.lost} total={data.lost} share={c.lost_share} enough={data.lost >= data.min_deals_for_reading} color="var(--status-red)" label="share of lost deals" /></td>
+                            <td style={{ padding: '12px 14px' }}><DealShare count={c.won} total={data.won} share={c.won_share} enough={data.won >= data.min_deals_for_reading} color="var(--status-green)" label="share of won deals" /></td>
                             <td style={{ padding: '12px 14px' }}>
                               <Bar share={c.review_share} color="var(--gold)" label="share of review complaints" />
                               {c.review_topics.length > 0 && <div style={{ ...muted, fontSize: 11, marginTop: 4 }}>{c.review_topics.join(' · ')}</div>}
@@ -196,7 +252,12 @@ export default function WinLossPage() {
                             </td>
                             <td style={{ padding: '10px 14px', fontFamily: 'var(--fb)', fontSize: 13, color: 'var(--dark)' }}>
                               <strong style={{ fontWeight: 600 }}>{d.deal_name || 'Unnamed deal'}</strong> · {d.reason_label}
+                              <span style={muted}> · {d.reason_source === 'buyer' ? "buyer's reason" : "rep's reason"}</span>
                               {d.reason_text && <div style={muted}>“{d.reason_text}”</div>}
+                              {d.rep_reason && <div style={muted}>Our rep said: {d.rep_reason.label}{d.rep_reason.text ? ` (“${d.rep_reason.text}”)` : ''}</div>}
+                              {d.reason_source === 'rep' && !d.is_synthetic && (
+                                <BuyerReason deal={d} labels={data.category_labels} onSaved={() => load(competitor)} onError={(m) => showToast(m, 'error')} />
+                              )}
                             </td>
                             <td style={{ padding: '10px 14px', ...muted, whiteSpace: 'nowrap' }}>
                               {d.amount ? `$${Math.round(d.amount).toLocaleString()} · ` : ''}{d.closed_on}

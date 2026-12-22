@@ -56,7 +56,7 @@ const MODULES: { page: Page; title: string; desc: string }[] = [
   {
     page: 'prospects',
     title: 'Hot Prospect Finder',
-    desc: 'Surface Reddit users actively switching away from competitors.',
+    desc: 'Prioritise accounts that use a competitor, soonest renewal first.',
   },
   {
     page: 'churn',
@@ -66,7 +66,7 @@ const MODULES: { page: Page; title: string; desc: string }[] = [
   {
     page: 'signals',
     title: 'Market Signals',
-    desc: 'Pricing-page changes and hiring waves from competitor job boards.',
+    desc: 'Pricing and product-page changes, and hiring waves from competitor job boards.',
   },
   {
     page: 'digest',

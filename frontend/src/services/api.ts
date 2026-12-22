@@ -112,12 +112,19 @@ export interface Battlecard {
   feature_gaps: FeatureGap[]
 }
 
+export interface BattlecardUsage {
+  enabled:  boolean
+  versions: { competitor: string; card_version: string | null; views: number; exports: number; deals: number; last_used: string }[]
+}
+
 export type AlertType =
   | 'sentiment_drop'
   | 'negative_news'
   | 'review_spike'
   | 'pricing_change'
   | 'hiring_signal'
+  | 'product_change'
+  | 'battlecard_stale'
 
 export type AlertStatus = 'new' | 'seen' | 'dismissed'
 
@@ -276,9 +283,45 @@ export interface HiringOverview {
   category_labels:   Record<RoleCategory, string>
 }
 
+export interface AccessToken {
+  id:         number
+  name:       string
+  created_at: string
+  expires_at: string
+  last_used:  string | null
+  expired:    boolean
+}
+
+export interface PageChange {
+  kind:    string
+  aspect:  string
+  summary: string
+  excerpt: string
+  /** Claims on the battlecard this change seems to undo. */
+  undoes:  { kind: 'gap' | 'counter'; text: string }[]
+}
+
+export interface ProductPage {
+  url:             string
+  monitored_since: string
+  last_checked:    string
+  in_trial:        boolean
+  is_synthetic:    boolean
+  /** `changes` is null until Claude has read the difference. */
+  versions:        { date: string; added: string[]; removed: string[]; changes: PageChange[] | null }[]
+}
+
+export interface ProductOverview {
+  competitor:     string
+  pages:          ProductPage[]
+  monitored_urls: string[]
+  kind_labels:    Record<string, string>
+}
+
 export interface SignalsRefreshReport {
   competitor: string
   pricing:    { url: string; status: 'first' | 'unchanged' | 'changed'; price_points: number; rendered: boolean; changes: string[] }[]
+  product:    { url: string; status: 'first' | 'unchanged' | 'changed'; added: number; removed: number }[]
   jobs:       { source: string; seen: number; new: number } | null
   errors:     string[]
   headless_browser: boolean
@@ -341,10 +384,17 @@ export interface OutreachBundle {
   call_bullets:  string[]
 }
 
+export type LeadSource = 'reddit' | 'import'
+
 export interface Lead {
+  /** null when the lead could not be stored. */
+  id: number | null
+  source: LeadSource
+  /** Post author, or the account name for imported opportunities. */
   username: string
   post_url: string
   created_at: string
+  renewal_date?: string | null
   competitor_name: string
   urgency_score: number
   complaint_summary: string
@@ -359,6 +409,15 @@ export interface Lead {
 }
 
 export type LeadStage = 'new' | 'contacted' | 'replied' | 'opportunity' | 'dismissed'
+
+export interface LeadSources {
+  reddit: { available: boolean; reason: string | null }
+}
+
+export interface ImportResult {
+  imported: number
+  rejected: { row: number; account: string; reason: string }[]
+}
 
 export interface Pipeline {
   stages: { id: LeadStage; label: string; count: number }[]
@@ -458,6 +517,7 @@ export interface CompetitorSettings {
   trustpilot_slug: string
   reddit_keywords: string[]
   pricing_urls?:   string[]
+  product_pages?:  string[]
   careers?:        { provider: string; board: string }
   app_store_id?:   number
   capterra_url?:   string
@@ -469,6 +529,7 @@ export interface SettingsData {
 }
 
 export type DealOutcome = 'won' | 'lost'
+export type ReasonSource = 'rep' | 'buyer'
 
 export interface Deal {
   id:              number
@@ -477,6 +538,9 @@ export interface Deal {
   reason_category: string
   reason_label:    string
   reason_text:     string | null
+  reason_source:   ReasonSource
+  /** The rep's own reason, when the buyer gave a different account. */
+  rep_reason:      { category: string; label: string; text: string | null } | null
   deal_name:       string | null
   amount:          number | null
   closed_on:       string
@@ -503,6 +567,10 @@ export interface WinLoss {
   won:             number
   lost:            number
   win_rate:        number | null
+  /** 95% interval; null without deals. */
+  win_rate_interval: [number, number] | null
+  buyer_reasons:   number
+  min_deals_for_reading: number
   amount_lost:     number | null
   categories:      WinLossCategory[]
   is_synthetic:    boolean
@@ -518,6 +586,8 @@ export interface DealInput {
   deal_name?:      string
   amount?:         number | null
   closed_on?:      string
+  reason_source?:  ReasonSource
+  used_battlecard?: boolean
 }
 
 export interface AskSource {
@@ -530,7 +600,7 @@ export interface AskSource {
   sentiment:    number | null
   topic:        string | null
   text:         string
-  score:        number
+  score:        number | null
   is_synthetic: boolean
 }
 
@@ -539,7 +609,11 @@ export interface AskAnswer {
   competitor: string | null
   answer:     string | null
   mode:       'claude' | 'retrieval' | 'none'
-  retrieval:  'semantic' | 'keyword'
+  /** 'whole': Claude read every review in scope. */
+  method:     'whole' | 'semantic' | 'hybrid' | 'keyword' | 'none'
+  reviews_read: number
+  /** Counts taken from the database for this answer, in plain words. */
+  queries:    string[]
   sources:    AskSource[]
   cited:      number[]
 }
@@ -564,6 +638,10 @@ export const api = {
     updateUser: (id: number, body: { role?: Role; password?: string }) =>
       request<User>(`/auth/users/${id}`, json('PATCH', body)),
     deleteUser: (id: number) => request<{ ok: boolean }>(`/auth/users/${id}`, json('DELETE')),
+    tokens: () => request<AccessToken[]>('/auth/tokens'),
+    createToken: (name: string, days: number) =>
+      request<AccessToken & { token: string }>('/auth/tokens', json('POST', { name, days })),
+    revokeToken: (id: number) => request<{ ok: boolean }>(`/auth/tokens/${id}`, json('DELETE')),
   },
 
   settings: {
@@ -580,6 +658,8 @@ export const api = {
   winloss: {
     get:    (competitor: string) => request<WinLoss>(`/winloss?competitor=${encodeURIComponent(competitor)}`),
     add:    (deal: DealInput) => request<Deal>('/winloss/deals', json('POST', deal)),
+    addBuyerReason: (id: number, reason_category: string, reason_text: string) =>
+      request<Deal>(`/winloss/deals/${id}/buyer-reason`, json('POST', { reason_category, reason_text })),
     remove: (id: number) => request<{ ok: boolean }>(`/winloss/deals/${id}`, json('DELETE')),
   },
 
@@ -628,6 +708,9 @@ export const api = {
   },
 
   battlecard: {
+    usage: () => request<BattlecardUsage>('/battlecard/usage'),
+    viewed: (competitor: string, card_version: string) =>
+      request<{ recorded: boolean }>('/battlecard/usage', json('POST', { competitor, card_version })),
     getCached: (competitor: string) =>
       request<Battlecard | null>(
         `/battlecard?competitor=${encodeURIComponent(competitor)}`,
@@ -649,6 +732,8 @@ export const api = {
       request<PricingOverview>(`/signals/pricing?competitor=${encodeURIComponent(competitor)}`),
     hiring: (competitor: string) =>
       request<HiringOverview>(`/signals/hiring?competitor=${encodeURIComponent(competitor)}`),
+    product: (competitor: string) =>
+      request<ProductOverview>(`/signals/product?competitor=${encodeURIComponent(competitor)}`),
     refresh: (competitor: string) =>
       request<SignalsRefreshReport>('/signals/refresh', {
         method: 'POST',
@@ -688,12 +773,14 @@ export const api = {
   prospects: {
     demo: () => request<Lead[]>('/prospects/demo'),
     scan: () => request<Lead[]>('/prospects/scan', { method: 'POST' }),
+    sources: () => request<LeadSources>('/prospects/sources'),
+    importCsv: (csv: string) => request<ImportResult>('/prospects/import', json('POST', { csv })),
     pipeline: (includeDismissed = false) =>
       request<Pipeline>(`/prospects/pipeline${includeDismissed ? '?include_dismissed=true' : ''}`),
-    setStage: (postUrl: string, status: LeadStage, note?: string) =>
+    setStage: (id: number, status: LeadStage, note?: string) =>
       request<Lead>('/prospects/stage', {
         method: 'POST',
-        body:   JSON.stringify({ post_url: postUrl, status, note: note ?? null }),
+        body:   JSON.stringify({ id, status, note: note ?? null }),
       }),
   },
 

@@ -36,8 +36,10 @@ from backend.routers import (
     wishes,
 )
 from database.db import init_schema
+from modules.api_tokens import token_allowed, user_for_api_token
 from modules.auth import COOKIE_NAME, user_for_token
-from utils.llm import LLMConfigError
+from modules.prospect_pipeline import remove_expired_post_text
+from utils.llm import LLMConfigError, LLMResponseError
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +56,7 @@ async def lifespan(_: FastAPI):
     # Idempotent (IF NOT EXISTS): guarantees tables added after a DB was first
     # created — e.g. `digests` — exist, so writes are not silently dropped.
     init_schema()
+    remove_expired_post_text()
 
     # Background scraping / alerting is opt-in; it also stays off in DEMO_MODE.
     if os.getenv("ENABLE_SCHEDULER", "false").lower() == "true":
@@ -73,6 +76,18 @@ async def require_session(request: Request, call_next):
     Registered before CORS so the CORS middleware wraps it and 401s carry CORS headers.
     """
     path = request.url.path
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    if auth_enabled() and path.startswith("/api/") and scheme.lower() == "bearer":
+        # A personal access token works on a short list of read-only routes and nowhere else.
+        if not token_allowed(request.method, path):
+            return JSONResponse(status_code=403, content={"detail": "Access tokens cannot use this route"})
+        user, throttled = user_for_api_token(token.strip(), request.client.host if request.client else "")
+        if throttled:
+            return JSONResponse(status_code=429, content={"detail": "Too many failed attempts. Try again in 15 minutes."})
+        if user is None:
+            return JSONResponse(status_code=401, content={"detail": "Unknown, revoked or expired access token"})
+        request.state.user = user
+        return await call_next(request)
     if (
         auth_enabled()
         and path.startswith("/api/")
@@ -98,6 +113,11 @@ app.add_middleware(
 @app.exception_handler(LLMConfigError)
 async def _llm_not_configured(_: Request, exc: LLMConfigError):
     return JSONResponse(status_code=503, content={"detail": str(exc)})
+
+
+@app.exception_handler(LLMResponseError)
+async def _llm_unusable_answer(_: Request, exc: LLMResponseError):
+    return JSONResponse(status_code=502, content={"detail": f"{exc} Try again."})
 
 
 @app.exception_handler(anthropic.APIError)

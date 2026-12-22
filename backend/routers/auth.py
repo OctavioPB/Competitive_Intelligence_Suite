@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from backend.auth_deps import auth_enabled, current_user, is_local_request, require_admin
+from modules.api_tokens import create_token, list_tokens, revoke_token
 from modules.auth import (
     COOKIE_NAME,
     MIN_PASSWORD,
@@ -126,6 +127,47 @@ def me(request: Request):
     if user is None:
         raise HTTPException(status_code=401, detail="Sign in required")
     return user
+
+
+# ── Personal access tokens ────────────────────────────────────────────────────
+
+
+class NewToken(BaseModel):
+    name: str = Field(max_length=60)
+    days: int = 90
+
+
+def _account(request: Request) -> int:
+    user = current_user(request)
+    if user is None:
+        raise HTTPException(status_code=401, detail="Sign in required")
+    if not user["id"]:
+        raise HTTPException(status_code=409, detail="Sign-in is off on this server, so no token is needed.")
+    return user["id"]
+
+
+@router.get("/auth/tokens")
+def my_tokens(request: Request):
+    return list_tokens(_account(request))
+
+
+@router.post("/auth/tokens")
+def add_token(body: NewToken, request: Request):
+    """Create a token. This answer is the only time it is shown."""
+    try:
+        token, row = create_token(_account(request), body.name, body.days)
+    except UserError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {**row, "token": token}
+
+
+@router.delete("/auth/tokens/{token_id}")
+def remove_token(token_id: int, request: Request):
+    try:
+        revoke_token(_account(request), token_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="No such token") from exc
+    return {"ok": True}
 
 
 # ── User management (admins) ──────────────────────────────────────────────────

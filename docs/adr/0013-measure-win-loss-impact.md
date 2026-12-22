@@ -1,6 +1,6 @@
 # 0013: Record who gave each deal reason, and measure battlecard impact
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-21). Decisions 1 to 5 are built; 6 and 7 wait for deals.
 - **Date:** 2026-12-21
 - **Research:** [3.4](../RESEARCH.md#34-winloss-that-measures-impact)
 
@@ -37,3 +37,13 @@ Collecting reasons directly from buyers through a form needs a public endpoint. 
 - Existing deals migrate with `reason_source = 'rep'`, and totals do not change.
 - No win rate appears without its interval and count.
 - The demo, with 12 sample deals, shows counts and not readings.
+
+## Implementation notes
+
+- **Both reasons fit in one deal row.** `reason_source` says who gave the main reason. When the buyer's is added to a deal logged by a rep, it goes into two extra columns and the rep's stays. Readings use the buyer's.
+- **Below the minimum, percentages are hidden,** not only the readings. The table shows "3 of 5".
+- **The win rate is coloured** red or green only when its interval lies entirely on one side of 50%.
+- **Battlecard usage logging is off** until `BATTLECARD_USAGE_LOG=true`. It stores the user's email, because the rollout test must know which team used a card. The app shows only totals per version, and the battlecard page tells users that opening is recorded. Check local employment rules before turning it on.
+- **Sample deals cannot receive a buyer's reason** in the UI.
+- **Decision 6 is a process, not code.** It needs improved cards, a list of teams and a manager's agreement. The log above supplies the data.
+- **Decision 7 waits** for 20 closed deals per competitor. No model was written in advance, because nothing could test it.

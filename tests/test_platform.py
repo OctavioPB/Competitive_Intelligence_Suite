@@ -220,17 +220,26 @@ class TestWinLoss:
             {"topic_label": "Pricing tiers / Contact limits", "mention_count": 40, "avg_severity": 0.8},
             {"topic_label": "Outage / Downtime", "mention_count": 10, "avg_severity": 0.9},
         ]))
-        for _ in range(3):
+        for _ in range(8):
             record_deal("HubSpot", "lost", "pricing", amount=1000, closed_on="2026-01-01")
         record_deal("HubSpot", "lost", "ux", closed_on="2026-01-02")
-        record_deal("HubSpot", "won", "pricing", closed_on="2026-01-03")
 
-        data = winloss_insights("HubSpot")
-        assert (data["deals"], data["won"], data["lost"], data["win_rate"], data["amount_lost"]) == (5, 1, 4, 0.2, 3000)
+        def readings():
+            data = winloss_insights("HubSpot")
+            return data, {r["category"]: r["reading"] for r in data["categories"]}
+
+        data, reading = readings()
+        assert set(reading.values()) == {None}, "9 lost deals are not enough for a conclusion"
+        for _ in range(2):
+            record_deal("HubSpot", "lost", "ux", closed_on="2026-01-02")
+        data, reading = readings()
+        assert (reading["pricing"], reading["ux"], reading["reliability"]) == ("contested", "strength", None)
+        for _ in range(10):
+            record_deal("HubSpot", "won", "support", closed_on="2026-01-03")
+        data, reading = readings()
+        assert reading["reliability"] == "untapped"             # reviews complain, 21 deals never mention it
+        assert (data["deals"], data["won"], data["lost"], data["amount_lost"]) == (21, 10, 11, 8000)
         rows = {r["category"]: r for r in data["categories"]}
-        assert rows["pricing"]["reading"] == "contested"        # lost on it, and their customers complain
-        assert rows["ux"]["reading"] == "strength"              # lost on it, reviews are quiet
-        assert rows["reliability"]["reading"] == "untapped"     # reviews complain, deals never mention it
         assert rows["pricing"]["review_topics"] == ["Pricing tiers / Contact limits"]
 
     def test_api(self, db, client):
@@ -310,11 +319,11 @@ class TestAsk:
         _reviews([("HubSpot", "Contact tier pricing is painful.", 0), ("HubSpot", "Pricing jumps at 50k contacts.", 0)])
         seen = {}
 
-        def fake_claude(system, user, **kw):
-            seen["prompt"] = user
+        def fake_claude(system, context, user, tools, run_tool, **kw):
+            seen["prompt"] = f"{context}\n{user}"
             return "Pricing tiers hurt [1][2]. Also outages [7]."
 
-        monkeypatch.setattr(llm, "call_claude", fake_claude)
+        monkeypatch.setattr(llm, "call_with_tools", fake_claude)
         body = client.post("/api/ask", json={
             "question": "What do they say about pricing?",
             "history": [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "hello"}],

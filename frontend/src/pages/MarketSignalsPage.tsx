@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { api } from '../services/api'
-import type { HiringOverview, JobRole, PricingOverview, PricingPage, RoleCategory } from '../services/api'
+import type { HiringOverview, JobRole, PricingOverview, PricingPage, ProductOverview, ProductPage, RoleCategory } from '../services/api'
 import Eyebrow from '../components/Eyebrow'
 import Spinner from '../components/Spinner'
 import Toast from '../components/Toast'
@@ -112,6 +112,64 @@ function PricingCard({ page }: { page: PricingPage }) {
   )
 }
 
+// ── Product pages ───────────────────────────────────────────────────────────
+
+const plainList = { margin: 0, padding: 0, listStyle: 'none' } as const
+
+function ProductCard({ page, labels }: { page: ProductPage; labels: Record<string, string> }) {
+  return (
+    <div style={{ ...card, padding: '22px 26px', borderLeft: '3px solid var(--status-purple)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+        <a href={page.url} target="_blank" rel="noreferrer"
+           style={{ fontFamily: 'var(--fb)', fontSize: 14, fontWeight: 600, color: 'var(--link)' }}>
+          {shortUrl(page.url)}
+        </a>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+          {page.is_synthetic && <StatusBadge {...SAMPLE_BADGE} />}
+          <span style={muted}>Checked {page.last_checked} · monitored since {page.monitored_since}</span>
+        </div>
+      </div>
+      {page.in_trial && (
+        <p style={{ ...muted, margin: '10px 0 0' }}>
+          Trial period: changes found in the first 14 days are shown here but raise no alerts.
+        </p>
+      )}
+      {page.versions.length === 0 && <p style={{ ...muted, margin: '14px 0 0' }}>No change since monitoring started.</p>}
+      {page.versions.map((v, n) => (
+        <div key={`${v.date}-${n}`} style={{ marginTop: 16, padding: '14px 16px', borderRadius: 'var(--radius-sm)', backgroundColor: 'var(--light)' }}>
+          <div style={{ ...muted, marginBottom: 8 }}>Changed on {v.date}</div>
+          {v.changes === null ? (
+            <>
+              <p style={{ ...muted, margin: '0 0 6px' }}>Not classified yet. The raw difference:</p>
+              <ul style={plainList}>
+                {[...v.added.map((t) => `+ ${t}`), ...v.removed.map((t) => `− ${t}`)].map((t, i) => (
+                  <li key={i} style={{ fontFamily: 'var(--fb)', fontSize: 12, color: 'var(--dark)', padding: '3px 0' }}>{t}</li>
+                ))}
+              </ul>
+            </>
+          ) : v.changes.length === 0 ? (
+            <span style={muted}>No meaningful product change.</span>
+          ) : (
+            <ul style={plainList}>
+              {v.changes.map((c, i) => (
+                <li key={i} style={{ fontFamily: 'var(--fb)', fontSize: 13, color: 'var(--dark)', padding: '6px 0' }}>
+                  <strong style={{ fontWeight: 600 }}>{labels[c.kind] ?? c.kind}:</strong> {c.summary}
+                  <div style={{ ...muted, fontStyle: 'italic', marginTop: 2 }}>“{c.excerpt}”</div>
+                  {c.undoes.map((u) => (
+                    <div key={u.text} style={{ fontSize: 12, color: 'var(--status-orange)', marginTop: 4 }}>
+                      May undo a claim on the battlecard: “{u.text}”
+                    </div>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 // ── Hiring ──────────────────────────────────────────────────────────────────
 
 function CategoryBars({ hiring }: { hiring: HiringOverview }) {
@@ -175,6 +233,7 @@ export default function MarketSignalsPage() {
   const { competitor } = useAppStore()
   const [pricing, setPricing] = useState<PricingOverview | null>(null)
   const [hiring, setHiring] = useState<HiringOverview | null>(null)
+  const [product, setProduct] = useState<ProductOverview | null>(null)
   const [loading, setLoading] = useState(false)
   const [checking, setChecking] = useState(false)
   const [demoMode, setDemoMode] = useState<boolean | null>(null)
@@ -186,9 +245,9 @@ export default function MarketSignalsPage() {
   const load = useCallback((name: string) => {
     const id = ++latestRequest.current
     setLoading(true)
-    return Promise.all([api.signals.pricing(name), api.signals.hiring(name)])
-      .then(([p, h]) => {
-        if (id === latestRequest.current) { setPricing(p); setHiring(h) }
+    return Promise.all([api.signals.pricing(name), api.signals.hiring(name), api.signals.product(name)])
+      .then(([p, h, pr]) => {
+        if (id === latestRequest.current) { setPricing(p); setHiring(h); setProduct(pr) }
       })
       .catch((err) => {
         if (id === latestRequest.current) showToast(errorMessage(err, 'Could not load market signals.'), 'error')
@@ -210,6 +269,9 @@ export default function MarketSignalsPage() {
         const parts: string[] = []
         for (const p of r.pricing) {
           parts.push(p.status === 'changed' ? `pricing changed (${p.changes.length} edits)` : `pricing ${p.status === 'first' ? 'captured' : 'unchanged'}`)
+        }
+        for (const p of r.product) {
+          parts.push(`product page ${p.status === 'first' ? 'captured' : p.status}`)
         }
         if (r.jobs) parts.push(`${r.jobs.seen} roles (${r.jobs.new} new since last check)`)
         if (r.errors.length) {
@@ -239,12 +301,12 @@ export default function MarketSignalsPage() {
         <div style={{ maxWidth: 'var(--max-width-dashboard)', margin: '0 auto' }}>
           <Eyebrow light>Market Signals</Eyebrow>
           <h1 style={{ fontFamily: 'var(--fd)', fontSize: 36, fontWeight: 300, color: '#fff', margin: '0 0 6px', lineHeight: 1.2 }}>
-            Pricing &amp; hiring{' '}
+            Pricing, product &amp; hiring{' '}
             <em style={{ fontStyle: 'italic', color: 'var(--gold-light)' }}>signals</em>
           </h1>
           <p style={{ fontFamily: 'var(--fb)', fontSize: 13, color: 'rgba(255,255,255,0.45)', maxWidth: 600 }}>
-            Every change to a competitor&apos;s pricing page, and what their job board says about where
-            they hurt — a wave of support hires, or engineers hired to fix integrations.
+            Every change to a competitor&apos;s pricing and product pages, and what their job board says
+            about where they hurt: a wave of support hires, or engineers hired to fix integrations.
           </p>
         </div>
       </div>
@@ -258,7 +320,7 @@ export default function MarketSignalsPage() {
               style={{ ...btnGold, opacity: checkDisabledReason || checking ? 0.5 : 1, cursor: checkDisabledReason ? 'not-allowed' : 'pointer' }}
               onClick={handleCheck}
               disabled={checking || loading || checkDisabledReason !== null}
-              title={checkDisabledReason ?? 'Fetch the pricing pages and job board now'}
+              title={checkDisabledReason ?? 'Fetch the pricing pages, product pages and job board now'}
             >
               {checking ? 'Checking…' : 'Check now'}
             </button>
@@ -294,9 +356,28 @@ export default function MarketSignalsPage() {
                     run <code>python ingestion/run_signals.py</code> — the daily scheduler job does it automatically.
                   </EmptyNote>
                 ) : (
-                  <EmptyNote>No pricing page configured for {competitor}. Add <code>pricing_urls</code> in <code>config.py</code>.</EmptyNote>
+                  <EmptyNote>No pricing page configured for {competitor}. An admin can add one in Settings.</EmptyNote>
                 )}
               </section>
+
+              {/* Product */}
+              {product && (
+                <section>
+                  <Eyebrow>Product Pages</Eyebrow>
+                  <h2 style={sectionTitle}>What they <em style={{ fontStyle: 'italic', color: 'var(--gold)' }}>ship</em></h2>
+                  {product.pages.length > 0 ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                      {product.pages.map((p) => <ProductCard key={p.url} page={p} labels={product.kind_labels} />)}
+                    </div>
+                  ) : (
+                    <EmptyNote>
+                      {product.monitored_urls.length > 0
+                        ? 'The product pages have not been checked yet.'
+                        : `No product page configured for ${competitor}. An admin can add a changelog, release notes or status page in Settings.`}
+                    </EmptyNote>
+                  )}
+                </section>
+              )}
 
               {/* Hiring */}
               <section>
@@ -304,8 +385,8 @@ export default function MarketSignalsPage() {
                 <h2 style={sectionTitle}>Where they <em style={{ fontStyle: 'italic', color: 'var(--gold)' }}>hire</em></h2>
                 {!hiring.board ? (
                   <EmptyNote>
-                    No public job board configured for {competitor}. Add <code>careers</code> in <code>config.py</code>
-                    (Greenhouse, Lever, Ashby or Workday).
+                    No public job board configured for {competitor}. An admin can add one in
+                    Settings (Greenhouse, Lever, Ashby or Workday).
                   </EmptyNote>
                 ) : !hiring.crawled_on ? (
                   <EmptyNote>The {hiring.board.provider} board has not been crawled yet. Click <strong>Check now</strong>.</EmptyNote>

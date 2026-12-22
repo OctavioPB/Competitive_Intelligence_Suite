@@ -7,12 +7,12 @@ stored and shown is the review's own text, never the model's.
 
 from __future__ import annotations
 
-import json
 import logging
 from typing import Any
 
 from database.db import query_rows
 from modules.review_population import COMPLAINT
+from utils.untrusted import outside
 
 logger = logging.getLogger(__name__)
 
@@ -40,11 +40,9 @@ def candidate_reviews(competitor: str, topic: str, limit: int = 4, since: str | 
 
 
 def prompt_lines(reviews: list[dict[str, Any]], indent: str = "     ") -> str:
-    """One JSON object per review, so review text cannot break out of its field."""
+    """One marked JSON object per review, so review text cannot break out of its field."""
     return "\n".join(
-        indent + json.dumps(
-            {"review_id": r["review_id"], "text": r["review_text"][:_MAX_CANDIDATE_CHARS]}, ensure_ascii=False,
-        )
+        indent + outside({"review_id": r["review_id"], "text": r["review_text"][:_MAX_CANDIDATE_CHARS]}, "review")
         for r in reviews
     )
 
@@ -54,6 +52,27 @@ def _cuts_a_word(text: str, start: int, end: int) -> bool:
     before = start > 0 and text[start - 1].isalnum() and text[start].isalnum()
     after = end < len(text) and text[end - 1].isalnum() and text[end].isalnum()
     return before or after
+
+
+def find_excerpt(quote: str, source_text: str, min_chars: int = MIN_QUOTE_CHARS) -> str | None:
+    """The part of ``source_text`` that ``quote`` copies exactly, or None.
+
+    Only whitespace and the style of quotation marks may differ.
+    """
+    text = " ".join(source_text.split())
+    haystack = text.translate(_QUOTE_MARKS)
+    wanted = " ".join(quote.split()).translate(_QUOTE_MARKS)
+    # Models often wrap the excerpt in its own quotation marks.
+    for candidate in (wanted, wanted.strip("\"' ")):
+        if len(candidate) < min_chars:
+            continue
+        start = haystack.find(candidate)
+        while start != -1:
+            end = start + len(candidate)
+            if not _cuts_a_word(haystack, start, end):
+                return text[start:end]
+            start = haystack.find(candidate, start + 1)
+    return None
 
 
 def verify_quote(
@@ -76,20 +95,8 @@ def verify_quote(
     if review is None or review["competitor_name"] != competitor:
         return None
 
-    text = " ".join(review["review_text"].split())
-    haystack = text.translate(_QUOTE_MARKS)
-    wanted = " ".join(quote.split()).translate(_QUOTE_MARKS)
-    # Models often wrap the excerpt in its own quotation marks.
-    for candidate in (wanted, wanted.strip("\"' ")):
-        if len(candidate) < MIN_QUOTE_CHARS:
-            continue
-        start = haystack.find(candidate)
-        while start != -1:
-            end = start + len(candidate)
-            if not _cuts_a_word(haystack, start, end):
-                return text[start:end], quote_source(review)
-            start = haystack.find(candidate, start + 1)
-    return None
+    excerpt = find_excerpt(quote, review["review_text"])
+    return (excerpt, quote_source(review)) if excerpt else None
 
 
 def quote_source(review: dict[str, Any]) -> dict[str, Any]:

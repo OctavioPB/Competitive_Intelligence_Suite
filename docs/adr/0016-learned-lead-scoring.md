@@ -1,6 +1,6 @@
 # 0016: Learn lead scores from outcomes once there are enough
 
-- **Status:** Proposed, deferred to stage 4
+- **Status:** Step 1 accepted (2026-12-21). The rest is deferred to stage 4.
 - **Date:** 2026-12-21
 - **Research:** [3.7](../RESEARCH.md#37-learned-lead-scoring)
 
@@ -36,3 +36,9 @@ Train on first-party leads ([0002](0002-replace-reddit-leads.md)). Reddit outcom
 ## Reconsider when
 
 The counts in step 3 are reached. Step 1 can be accepted separately today.
+
+## Implementation notes
+
+- **Step 1 is built.** `lead_stage_history` stores every stage change with its time and user. Leads that existed before start with their current stage, because earlier ones were never recorded.
+- **The phrase bug is fixed:** "leaving a review" no longer counts as leaving the product.
+- Steps 2 to 7 wait for the counts in step 3. Step 2 also needs leads with text, and those come only from Reddit, which is off ([0002](0002-replace-reddit-leads.md)).

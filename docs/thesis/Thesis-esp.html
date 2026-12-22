@@ -1,0 +1,985 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>RivalSense: una revisión académica</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;1,9..144,300;1,9..144,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #003366; --primary-80: #1A4D80; --primary-60: #336699; --primary-30: #99BBDD; --primary-10: #E0EAF4;
+  --gold: #C8982A; --gold-light: #E8C46A; --dark: #1C1C2E; --mid: #6B7280; --light: #F4F6F9; --white: #FFFFFF;
+  --green: #27B97C; --green-ice: #E0F7EF; --red: #E03448; --red-ice: #FDE7EA; --orange: #F07020; --orange-ice: #FEF0E6;
+  --purple: #7C4DBD; --purple-ice: #EFE8F8;
+  --fd: 'Fraunces', Georgia, serif; --fb: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+}
+@page { size: Letter; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--white); color: var(--dark); font-family: var(--fb);
+  font-size: 9.1pt; line-height: 1.43; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 8.5in; height: 11in; padding: 0.5in 0.6in 0.66in; position: relative; overflow: hidden;
+  page-break-after: always; break-after: page; }
+.page::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+  background: linear-gradient(90deg, var(--primary), var(--gold)); }
+.foot { position: absolute; bottom: 0.32in; left: 0.62in; right: 0.62in; display: flex; justify-content: space-between;
+  font-size: 7.2pt; color: var(--mid); border-top: 1px solid var(--primary-10); padding-top: 5px; }
+.foot b { font-family: var(--fd); color: var(--primary); font-weight: 600; letter-spacing: .5px; }
+.foot b i { color: var(--gold); }
+.eyebrow { font-size: 7.4pt; letter-spacing: 3.5px; text-transform: uppercase; color: var(--gold); font-weight: 600;
+  display: flex; align-items: center; gap: 10px; margin: 0 0 4px; }
+.eyebrow::before { content: ""; width: 24px; height: 1px; background: var(--gold); display: inline-block; }
+h1 { font-family: var(--fd); font-weight: 300; font-size: 19pt; line-height: 1.1; color: var(--primary); margin: 0 0 6px; }
+h1 em { font-style: italic; color: var(--gold); }
+h2 { font-family: var(--fd); font-weight: 400; font-size: 11.6pt; color: var(--primary); margin: 8px 0 2px; }
+h3 { font-size: 9.6pt; font-weight: 600; color: var(--primary-80); margin: 8px 0 2px; }
+p { margin: 0 0 5px; text-align: justify; hyphens: auto; }
+.lead { font-size: 9.7pt; color: var(--primary-80); margin-bottom: 6px; }
+code, .mono { font-family: 'Cascadia Mono', Consolas, 'Courier New', monospace; font-size: 8.2pt; color: var(--primary-80);
+  background: var(--primary-10); padding: 0 3px; border-radius: 3px; }
+table { width: 100%; border-collapse: collapse; font-size: 7.8pt; margin: 3px 0 6px; }
+th { background: var(--primary); color: #fff; font-weight: 500; font-size: 6.9pt; letter-spacing: 1.1px; text-transform: uppercase;
+  text-align: left; padding: 3px 5px; }
+td { padding: 2.6px 5px; border-bottom: 1px solid var(--primary-10); vertical-align: top; }
+tr:nth-child(even) td { background: #F7FAFD; }
+td.n, th.n { text-align: right; white-space: nowrap; }
+.cap { font-size: 7.6pt; color: var(--mid); margin: -2px 0 8px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.box { background: var(--primary-10); border-left: 3px solid var(--primary); padding: 7px 11px; border-radius: 0 6px 6px 0; margin: 6px 0 8px; }
+.box.gold { background: #FBF4E4; border-left-color: var(--gold); }
+.box.red { background: var(--red-ice); border-left-color: var(--red); }
+.box.green { background: var(--green-ice); border-left-color: var(--green); }
+.box h4 { margin: 0 0 3px; font-size: 7.2pt; letter-spacing: 2.4px; text-transform: uppercase; color: var(--primary); }
+.box.gold h4 { color: #8A6512; } .box.red h4 { color: #9B1C2C; } .box.green h4 { color: #0D5C3A; }
+.box p, .box li { font-size: 8.1pt; margin-bottom: 2px; }
+ul, ol { margin: 0 0 6px 16px; padding: 0; } li { margin-bottom: 2px; }
+.badge { display: inline-block; padding: 0 7px; border-radius: 10px; font-size: 7pt; font-weight: 600; white-space: nowrap; }
+.b-acc { background: var(--green-ice); color: #0D5C3A; } .b-rej { background: var(--red-ice); color: #9B1C2C; }
+.b-pro { background: var(--orange-ice); color: #8A3A08; } .b-sup { background: #ECEEF2; color: #4B5563; }
+.b-na { background: var(--purple-ice); color: #4B2A85; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 8px 0; }
+.stat { background: var(--light); border-radius: 6px; padding: 7px 9px; }
+.stat .v { font-family: var(--fd); font-size: 17pt; font-weight: 300; color: var(--dark); line-height: 1; }
+.stat .v small { font-size: 8pt; color: var(--gold); font-family: var(--fb); }
+.stat .l { font-size: 6.8pt; letter-spacing: 1.6px; text-transform: uppercase; color: var(--mid); margin-top: 3px; }
+.bar { display: flex; align-items: center; gap: 8px; margin: 3px 0; font-size: 7.8pt; }
+.bar .lab { width: 190px; text-align: right; color: var(--mid); flex-shrink: 0; }
+.bar .track { flex: 1; height: 15px; background: var(--light); border-radius: 3px; overflow: hidden; }
+.bar .fill { height: 100%; border-radius: 3px; color: #fff; font-size: 7pt; font-weight: 600; display: flex; align-items: center; padding-left: 6px; }
+.flow { display: flex; flex-wrap: wrap; gap: 5px; align-items: stretch; margin: 6px 0; }
+.flow .st { flex: 1 1 0; min-width: 0; background: var(--primary-10); border-radius: 5px; padding: 5px 6px; font-size: 7.2pt; line-height: 1.3; }
+.flow .st b { display: block; color: var(--primary); font-size: 7.6pt; }
+.flow .st.g { background: #FBF4E4; } .flow .st.r { background: var(--red-ice); } .flow .st.gr { background: var(--green-ice); }
+.flow .ar { align-self: center; color: var(--gold); font-weight: 700; }
+img.shot { width: 100%; border: 1px solid var(--primary-10); border-radius: 5px; display: block; }
+.fig { margin: 4px 0 8px; }
+/* cover */
+.cover { background: var(--primary); color: #fff; padding: 0.9in 0.8in;
+  background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+  background-size: 48px 48px; }
+.cover::before { height: 6px; }
+.cover .series { font-size: 8pt; letter-spacing: 4px; text-transform: uppercase; color: var(--gold-light); }
+.cover h1 { color: #fff; font-size: 34pt; margin-top: 1.2in; }
+.cover h1 em { color: var(--gold-light); }
+.cover .sub { font-family: var(--fd); font-weight: 300; font-size: 13pt; color: #D7E3F0; max-width: 5.6in; margin-top: 14px; }
+.cover .ed { display: inline-block; margin-top: 22px; border: 1px solid var(--gold); color: var(--gold-light); padding: 4px 12px;
+  border-radius: 14px; font-size: 8pt; letter-spacing: 2.5px; text-transform: uppercase; }
+.cover .meta { position: absolute; bottom: 0.9in; left: 0.8in; right: 0.8in; display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 20px; }
+.cover .meta .k { font-size: 7pt; letter-spacing: 3px; text-transform: uppercase; color: var(--gold-light); margin-bottom: 4px; }
+.cover .meta .vv { font-size: 10pt; color: #fff; } .cover .meta .vv span { display: block; font-size: 8.5pt; color: #B8CBE0; }
+.cover .mono-mark { position: absolute; top: 0.85in; right: 0.8in; font-family: var(--fd); font-weight: 600; font-size: 22pt; color: #fff; }
+.cover .mono-mark i { color: var(--gold-light); }
+.cover .disc { margin-top: 26px; max-width: 5.8in; font-size: 8.4pt; color: #C9D7E6; border-left: 2px solid var(--gold); padding-left: 12px; }
+.toc { columns: 1; font-size: 9pt; }
+.toc div { display: flex; gap: 8px; padding: 3.2px 0; border-bottom: 1px dotted var(--primary-30); }
+.toc div span:first-child { width: 26px; color: var(--gold); font-weight: 600; }
+.toc div span:nth-child(2) { flex: 1; } .toc div span:last-child { color: var(--mid); }
+.kw { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.kw span { font-size: 7pt; padding: 1px 8px; border-radius: 10px; background: var(--primary-10); color: var(--primary-80); }
+.small { font-size: 8pt; } .muted { color: var(--mid); }
+.page.tight { font-size: 8.75pt; line-height: 1.38; }
+.page.tight table { font-size: 7.5pt; } .page.tight td { padding: 2.2px 5px; }
+.page.tight .box p, .page.tight .box li { font-size: 7.8pt; }
+.cols.small p { text-align: left; hyphens: manual; }
+.page.roomy { font-size: 9.6pt; line-height: 1.5; } .page.roomy table { font-size: 8.3pt; } .page.roomy td { padding: 3.4px 5px; }
+.page.roomy .box p, .page.roomy .box li { font-size: 8.6pt; } .page.roomy h2 { margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<section class="page cover">
+  <div class="series">OPB Reference Series · Revisión académica</div>
+  <div class="mono-mark">O<i>PB</i></div>
+  <h1>Evidencia que un vendedor<br><em>puede repetir</em></h1>
+  <div class="sub">Una revisión de ingeniería de RivalSense, un sistema de inteligencia competitiva que lee reseñas públicas, noticias, precios y
+    vacantes: citas comprobadas contra su fuente, tendencias que deben superar una prueba y un recuento de lo que no se ha medido.</div>
+  <div class="ed">Edición 1 · estado del repositorio al 22 de diciembre de 2026</div>
+  <div class="disc">Este documento es una revisión técnica y crítica, no una propuesta comercial. Las cifras provienen de las pruebas y la integración
+    continua del proyecto, de un script publicado con esta revisión (<span class="mono" style="background:transparent;color:#E8C46A">docs/thesis/measurements.py</span>)
+    o de las fuentes citadas en las referencias. Los datos de demostración son sintéticos en su totalidad: muestran cómo se comportan los métodos, no cómo es el mercado.
+    Ningún resultado se ha comparado con etiquetas humanas y ninguno de los prompts actuales se ha ejecutado con el modelo real. La mayor parte del trabajo desde
+    noviembre de 2026 la hizo un agente de programación con IA, por instrucciones del dueño del producto.</div>
+  <div class="meta">
+    <div><div class="k">Autor</div><div class="vv">Octavio Pérez Bravo<span>Data &amp; AI Strategy Architect</span></div></div>
+    <div><div class="k">Sistema</div><div class="vv">RivalSense<span>63 commits · PR #24 abierto</span></div></div>
+    <div><div class="k">Fecha</div><div class="vv">Diciembre de 2026<span>Edición 1</span></div></div>
+  </div>
+</section>
+
+<section class="page tight" id="sabs">
+  <div class="eyebrow">Contenido</div>
+  <h1>Índice</h1>
+  <div class="toc">
+    <div><span>—</span><span>Resumen</span><span class="tp" data-ref="sabs"></span></div>
+    <div><span>1</span><span>Introducción: problema, preguntas de investigación y alcance</span><span class="tp" data-ref="s1"></span></div>
+    <div><span>2</span><span>Contexto: la inteligencia competitiva y lo que las reseñas pueden sostener</span><span class="tp" data-ref="s2"></span></div>
+    <div><span>3</span><span>Valor de negocio: hipótesis, costos y posición</span><span class="tp" data-ref="s3"></span></div>
+    <div><span>4</span><span>Marco teórico: conteos pequeños, muchas pruebas, texto no confiable</span><span class="tp" data-ref="s4"></span></div>
+    <div><span>5</span><span>Metodología: construir, auditar, decidir, registrar</span><span class="tp" data-ref="s5"></span></div>
+    <div><span>6</span><span>Arquitectura: cuatro capas y un solo camino al modelo</span><span class="tp" data-ref="s6"></span></div>
+    <div><span>7</span><span>Recolección: fuentes públicas, fuentes bloqueadas y datos de muestra</span><span class="tp" data-ref="s7"></span></div>
+    <div><span>8</span><span>El análisis del lenguaje: temas, sentimiento y sus defectos conocidos</span><span class="tp" data-ref="s8"></span></div>
+    <div><span>9</span><span>Evidencia I: citas y cifras</span><span class="tp" data-ref="s9"></span></div>
+    <div><span>10</span><span>Evidencia II: qué cuenta como un cambio</span><span class="tp" data-ref="s10"></span></div>
+    <div><span>11</span><span>Hacer preguntas: el corpus completo y consultas de conteo fijas</span><span class="tp" data-ref="s11"></span></div>
+    <div><span>12</span><span>El perímetro: texto externo, cuentas y asistentes de IA</span><span class="tp" data-ref="s12"></span></div>
+    <div><span>13</span><span>Evaluación I: falsas alarmas y cambios no vistos, por simulación</span><span class="tp" data-ref="s13"></span></div>
+    <div><span>14</span><span>Evaluación II: los controles y los datos de muestra</span><span class="tp" data-ref="s14"></span></div>
+    <div><span>15</span><span>La superficie del producto</span><span class="tp" data-ref="s15"></span></div>
+    <div><span>16</span><span>Registro de decisiones: 17 registros y su estado</span><span class="tp" data-ref="s16"></span></div>
+    <div><span>17</span><span>La medición que falta: etiquetas, y lo que depende de ellas</span><span class="tp" data-ref="s17"></span></div>
+    <div><span>18</span><span>Revisión crítica: amenazas a la validez y límites</span><span class="tp" data-ref="s18"></span></div>
+    <div><span>19</span><span>Conclusión: respuestas a las preguntas y valor real</span><span class="tp" data-ref="s19"></span></div>
+    <div><span>—</span><span>Referencias</span><span class="tp" data-ref="sref"></span></div>
+  </div>
+  <div class="eyebrow" style="margin-top:9px">Resumen</div>
+  <p>Los mejores argumentos contra un competidor suelen ser públicos: están en las reseñas de sus clientes. Las herramientas que las reúnen y
+    resumen con un modelo de lenguaje tienen dos fallas difíciles de ver: el modelo puede inventar la cita de un cliente, y la variación normal de
+    conteos pequeños puede mostrarse como tendencia. Esta revisión examina RivalSense, un prototipo funcional que convierte reseñas, noticias,
+    páginas de precios y bolsas de trabajo en battlecards, alertas y respuestas. Una auditoría de diciembre de 2026 encontró ambas fallas en el
+    propio sistema. El rediseño da al código, y no al modelo, la autoridad sobre cada cita y cada métrica mostrada, y exige una
+    prueba estadística antes de decir que algo sube, baja o se dispara.</p>
+  <p>En simulaciones sin ningún cambio real, la regla anterior dibujaba una flecha en 48–87 % de los temas; la nueva lo hace en menos de 1 %. El costo es
+    la sensibilidad: con diez menciones al mes, una duplicación real se detecta 13 % de las veces. La comprobación de citas conservó 2,000 de 2,000
+    fragmentos exactos y ninguno de 8,000 alterados o mal atribuidos. El filtro de cifras inventadas en prosa es mucho más débil: dejó pasar 8 de las 12
+    formulaciones probadas. No se sabe si el sentimiento, los temas y las respuestas son <i>correctos</i>, porque ninguna reseña real se ha
+    etiquetado. El hallazgo central: RivalSense ya puede mostrar de dónde sale una afirmación y cuándo no sabe, pero todavía no puede mostrar
+    que su análisis es correcto.</p>
+  <div class="kw"><span>inteligencia competitiva</span><span>reseñas en línea</span><span>verificación de citas</span><span>falsos descubrimientos</span>
+    <span>muestras pequeñas</span><span>análisis de sentimiento</span><span>modelado de temas</span><span>inyección de prompts</span></div>
+  <div class="foot"><b>O<i>PB</i></b><span>RivalSense · Una revisión académica · O. Pérez Bravo</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s1">
+  <div class="eyebrow">01 · Introducción</div>
+  <h1>Una cita solo sirve <em>si alguien la dijo</em></h1>
+  <p class="lead">Un vendedor repite lo que dice la battlecard ante un comprador que quizá conoce mejor al competidor. Si la cita es inventada o la
+    «queja en aumento» es ruido, el vendedor pierde el argumento y la herramienta pierde al vendedor.</p>
+  <h2>1.1 Motivación</h2>
+  <p>Los clientes de la competencia explican en público qué les frustra. Leer miles de reseñas, además de noticias, cambios de precio y vacantes,
+    toma más tiempo del que tiene un equipo de ventas, así que las battlecards envejecen y se apoyan en anécdotas. Los modelos de lenguaje abaratan
+    la lectura. También facilitan producir texto fluido sin fuente, y los tableros facilitan colorear una flecha sin preguntar si el cambio que
+    representa es mayor que el azar.</p>
+  <h2>1.2 Planteamiento del problema</h2>
+  <p>El proyecto pregunta si el texto público sobre competidores puede convertirse en material de ventas en el que cada cita y cada métrica se
+    rastreen hasta registros guardados, los cambios se informen solo cuando los datos los respaldan y el sistema avise cuando tiene poca
+    evidencia. Hay un problema secundario de seguridad: la materia prima la escriben desconocidos y la lee un modelo de lenguaje.</p>
+  <h2>1.3 Preguntas de investigación</h2>
+  <table>
+    <tr><th>PI</th><th>Pregunta</th><th>Se responde en</th></tr>
+    <tr><td>PI1</td><td>¿Puede el código, y no las instrucciones al modelo, garantizar el origen de cada cita de cliente y de cada métrica?</td><td>§9, §14</td></tr>
+    <tr><td>PI2</td><td>Con los volúmenes típicos de reseñas de software, ¿se puede separar el cambio real del ruido, y cuánto cuesta en cambios no vistos?</td><td>§10, §13</td></tr>
+    <tr><td>PI3</td><td>¿Puede un modelo de lenguaje leer texto de desconocidos sin que ese texto pueda provocar una acción?</td><td>§12</td></tr>
+    <tr><td>PI4</td><td>¿Qué tan acertados son el sentimiento, los temas y las respuestas del sistema?</td><td>§8, §14, §17</td></tr>
+    <tr><td>PI5</td><td>¿Cuánto vale el sistema hoy y qué cambiaría ese veredicto?</td><td>§18, §19</td></tr>
+  </table>
+  <h2>1.4 Contribuciones</h2>
+  <ul>
+    <li>El caso documentado de un producto que audita sus propias afirmaciones: citas inventadas, flechas dibujadas a partir de ruido y elogios contados como quejas, con el rediseño que produjo cada hallazgo (§8–§10).</li>
+    <li>Una medición del intercambio entre falsas alarmas y cambios no vistos en datos de reseñas, incluido un caso en que la regla nueva es peor que la anterior (§13).</li>
+    <li>Una prueba de los propios controles, que confirma uno y muestra los límites de otro (§14).</li>
+    <li>Un instrumento de evaluación con intervalos y estimaciones corregidas por error, construido antes de afirmar nada sobre la calidad (§17).</li>
+  </ul>
+  <h2>1.5 Alcance y convenciones</h2>
+  <p>La revisión cubre la rama <span class="mono">feature/adr-stage-1</span> al 22 de diciembre de 2026 (pull request #24, abierto; sus
+    verificaciones pasan). Una <i>queja</i> es una reseña con calificación de 3 o menos o, si no tiene calificación, con sentimiento menor que cero. «ADR» es un
+    registro de decisión de arquitectura. Los intervalos son de 95 %; los de proporciones observadas son exactos (Clopper–Pearson) salvo que se indique otra cosa.</p>
+  <div class="box">
+    <h4>Conflicto de interés</h4>
+    <p>El autor es el dueño del producto. El agente de IA que escribió la mayor parte del código desde noviembre también hizo la auditoría, tomó las
+      decisiones que el dueño le delegó y preparó las mediciones y el texto de esta revisión. Nada de esto lo ha comprobado un revisor
+      independiente. Por eso los resultados desfavorables se informan con el mismo peso que los favorables, y el script se publica para que otros lo repitan.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>1 · Introducción</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s2">
+  <div class="eyebrow">02 · Contexto</div>
+  <h1>Lo que las reseñas públicas pueden sostener, <em>y lo que no</em></h1>
+  <h2>2.1 La práctica</h2>
+  <p>La inteligencia competitiva reúne información pública sobre los rivales para apoyar decisiones. Su producto más conocido en ventas es la battlecard:
+    una página con objeciones probables, respuestas y pruebas. El ciclo habitual es planear, reunir, procesar, analizar y distribuir. RivalSense
+    automatiza la recolección y el procesamiento, ayuda en el análisis y deja a las personas la planeación y la interpretación.</p>
+  <h2>2.2 Las reseñas son una muestra sesgada</h2>
+  <p>Quien tiene una opinión fuerte escribe más reseñas. La investigación sobre autoselección encuentra que las calificaciones promedio son
+    estimaciones sesgadas de la calidad (Hu, Pavlou y Zhang, 2017), y un estudio de más de 280 millones de reseñas en 25 plataformas encontró que la
+    mayoría estaban polarizadas, en distinto grado (Schoenmueller, Netzer y Stahl, 2020). De ahí salen dos consecuencias de diseño:</p>
+  <ul>
+    <li>Un porcentaje de quejas describe a <i>quienes reseñaron para quejarse</i>, no a los clientes ni a las cuentas perdidas. El plan original prometía frases como
+      «41 % de quienes abandonan Salesforce citan el precio»; los datos de reseñas no pueden sostenerlas.</li>
+    <li>Las fuentes tienen tonos distintos. Si una se bloquea una semana, el sentimiento promedio se mueve aunque ningún cliente haya cambiado de opinión.</li>
+  </ul>
+  <h2>2.3 El acceso a las fuentes se reduce</h2>
+  <table>
+    <tr><th>Fuente</th><th>Situación en diciembre de 2026</th><th>Respuesta del sistema</th></tr>
+    <tr><td>G2, Capterra</td><td>Barrera contra bots, también para un navegador automatizado</td><td>Se informa como bloqueada; nunca se elude</td></tr>
+    <tr><td>Reddit</td><td>Según la prensa, el acceso público a la API cierra en marzo de 2027 y el uso comercial exige aprobación escrita. No confirmado en la fuente</td><td>Apagado salvo que se declare un acuerdo (ADR 0002)</td></tr>
+    <tr><td>App Store</td><td>Feed público de reseñas</td><td>Se usa; solo cubre la app móvil</td></tr>
+    <tr><td>Páginas de precios, bolsas de trabajo</td><td>Páginas y JSON públicos</td><td>Se usan, con detección de cambios</td></tr>
+  </table>
+  <h2>2.4 Testimonios inventados</h2>
+  <p>Una cita de cliente inventada es un asunto legal además de factual. La regla estadounidense sobre reseñas y testimonios (16 CFR 465.2)
+    abarca los testimonios atribuidos a personas que no existen. Si alcanza a un documento de ventas sobre un <i>competidor</i> es pregunta para un abogado. El diseño
+    no espera la respuesta: elimina la posibilidad.</p>
+  <h2>2.5 Alternativas comerciales</h2>
+  <p>Klue y Crayon ya ofrecen battlecards escritas con IA, alertas y conexión con asistentes. Un prototipo no puede ganar igualando sus
+    funciones. La posición que defiende este proyecto es más estrecha: cada afirmación enlaza con una reseña guardada, cada cifra declara su incertidumbre
+    donde importa y el producto dice cuándo no sabe. Esos productos no se probaron para esta revisión, así que no se compara su calidad.</p>
+  <div class="box gold">
+    <h4>Lo que el sistema no intenta</h4>
+    <p>No detecta reseñas falsas por su texto: las personas aciertan poco más que el azar, y los estudios no encuentran mejores a los modelos (ADR 0017). Informa lo que
+      escribieron los reseñadores. No envía mensajes, no estima cuota de mercado ni afirma que un hecho causó un cambio.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>2 · Contexto</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s3">
+  <div class="eyebrow">03 · Valor de negocio</div>
+  <h1>Un ahorro plausible, <em>un efecto sin medir</em></h1>
+  <p class="lead">El caso se apoya en el tiempo de lectura ahorrado y en negociaciones mejor preparadas. Lo primero es plausible y no se ha cronometrado. Lo segundo nunca se
+    ha medido, ni aquí ni con ningún cliente.</p>
+  <h2>3.1 Mecanismos de valor y estado de su evidencia</h2>
+  <table>
+    <tr><th>Mecanismo</th><th>Hipótesis</th><th>Evidencia</th></tr>
+    <tr><td>Tiempo de lectura</td><td>Un analista dedica 2–3 horas por competidor a la semana a leer y resumir; la mayor parte podría automatizarse</td><td><span class="badge b-pro">estimación del dueño</span></td></tr>
+    <tr><td>Evidencia que se puede repetir</td><td>El vendedor cita una reseña real, con fuente y fecha</td><td><span class="badge b-acc">garantizado y probado</span></td></tr>
+    <tr><td>Menos señales falsas</td><td>El equipo deja de reaccionar al ruido</td><td><span class="badge b-acc">simulado</span> <span class="badge b-pro">no observado en uso</span></td></tr>
+    <tr><td>Battlecards vigentes</td><td>Un aviso cuando el competidor lanza lo que la tarjeta llama carencia</td><td><span class="badge b-pro">solo página de muestra</span></td></tr>
+    <tr><td>Tasa de cierre</td><td>Con mejor preparación se ganan más negociaciones</td><td><span class="badge b-rej">sin datos</span></td></tr>
+  </table>
+  <h2>3.2 Usuarios</h2>
+  <p>Vendedores (battlecards, preguntas, prospectos), marketing de producto (quejas, funciones pedidas, cambios de producto) y líderes de ventas (resumen semanal,
+    ganadas y perdidas). Los comentarios de un cliente en mayo de 2026 agregaron tres módulos: categorías de queja, resumen semanal y redacción de mensajes. No existe ningún estudio de uso.</p>
+  <h2>3.3 Costos</h2>
+  <table>
+    <tr><th>Concepto</th><th class="n">Estimación</th><th>Base</th></tr>
+    <tr><td>Temas, sentimiento, entidades</td><td class="n">USD 0</td><td>Modelos locales en CPU</td></tr>
+    <tr><td>Tres battlecards</td><td class="n">≈ USD 0.06</td><td>Precio de lista; calculado antes de incluir reseñas en el prompt, así que hoy se queda corto</td></tr>
+    <tr><td>Primera pregunta, corpus de demostración</td><td class="n">≈ USD 0.10</td><td>≈ 32,000 tokens a 3.5 caracteres por token; las siguientes cuestan menos mientras el prompt esté en caché</td></tr>
+    <tr><td>Leer 10,000 reseñas opinión por opinión</td><td class="n">≈ USD 1–2</td><td>Modelo pequeño, suponiendo 700 tokens de entrada y 300 de salida cada una (ADR 0007, apagado)</td></tr>
+    <tr><td>Etiquetar 200–300 reseñas</td><td class="n">tiempo de personas</td><td>El principal costo pendiente (§17)</td></tr>
+  </table>
+  <p class="cap">Tabla 1. Estimaciones con precios de lista y conteo de tokens. Ninguna se ha confirmado en una factura, porque el código actual no ha llamado a la API de pago.</p>
+  <h2>3.4 Cómo se demostraría el valor</h2>
+  <p>La tasa de cierre es el principal efecto comercial que nombra el caso de negocio. Comparar las negociaciones en que se abrió una tarjeta con las demás
+    engañaría, porque los vendedores pueden abrirlas en los casos difíciles. El ADR 0013 propone una introducción escalonada con fechas de inicio al
+    azar, y con el resultado y el análisis fijados de antemano. También ajusta las expectativas: con 3 ganadas de 5, el rango probable de la tasa es 21–91 %. Un
+    equipo con pocas negociaciones competitivas puede esperar muchos meses por una respuesta.</p>
+  <div class="box">
+    <h4>Una afirmación retirada</h4>
+    <p>El caso de negocio ilustra el retorno con «una mejora de 5 % en la tasa de cierre». Nada en el proyecto respalda ese número. Debe leerse
+      como ejemplo del cálculo, no como resultado esperado.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>3 · Valor de negocio</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s4">
+  <div class="eyebrow">04 · Marco teórico</div>
+  <h1>Conteos pequeños, muchas pruebas <em>y texto no confiable</em></h1>
+  <h2>4.1 El cambio en un conteo pequeño</h2>
+  <p>Si un tema se menciona <i>x</i> veces ahora e <i>y</i> veces antes, en periodos con <i>N₁</i> y <i>N₂</i> reseñas, y su proporción no
+    cambió, entonces, dado <i>x + y</i>, cada mención cae en el periodo actual con probabilidad <i>N₁ / (N₁ + N₂)</i>. De ahí sale una prueba
+    binomial exacta sobre <i>x</i>. Importa probar la proporción y no el conteo: un tema puede triplicarse porque se triplicaron las reseñas.</p>
+  <h2>4.2 Muchas pruebas a la vez</h2>
+  <p>Una pantalla con diez temas son diez pruebas. El procedimiento de Benjamini y Hochberg (1995) controla la proporción esperada de falsos descubrimientos
+    entre los informados. Cuando nada cambió, equivale a la probabilidad de ver alguna flecha falsa en la pantalla, fijada aquí en 10 %.</p>
+  <h2>4.3 Conteos contra una base incierta</h2>
+  <p>Un pico de reseñas compara siete días con los treinta anteriores. La base también es una estimación, así que una prueba de Poisson subestima la
+    incertidumbre. Con una distribución previa gamma sobre la tasa, la predictiva es binomial negativa, que es la que usa el sistema.</p>
+  <h2>4.4 Medias que difieren por fuente</h2>
+  <p>El sentimiento se compara con una prueba de permutación que baraja los valores entre periodos <i>dentro</i> de cada fuente y combina las fuentes con los
+    mismos pesos en ambos. Así, un cambio en la mezcla de fuentes no puede pasar por un cambio de opinión.</p>
+  <h2>4.5 Clasificaciones y grupos pequeños</h2>
+  <p>Las clasificaciones exageran los grupos pequeños (Goldstein y Spiegelhalter, 1996). La severidad se acerca al promedio del competidor como si cada tema
+    tuviera diez reseñas promedio más, para que cinco reseñas furiosas no superen a ochenta moderadamente negativas.</p>
+  <h2>4.6 Pocas etiquetas, muchas predicciones</h2>
+  <p>Un modelo que etiqueta todas las reseñas da una proporción precisa pero quizá sesgada; una persona que etiqueta unas cuantas da una sin sesgo pero
+    imprecisa. La inferencia potenciada por predicciones (PPI++; Angelopoulos, Duchi y Zrnic, 2023) las combina: las etiquetas humanas estiman
+    el error del modelo, y el intervalo sigue siendo válido aunque el modelo esté sesgado. La garantía es asintótica, así que los conjuntos muy pequeños exigen cautela.</p>
+  <h2>4.7 El origen no es la verdad</h2>
+  <p>Comprobar que una cita está en una reseña guardada es comparar cadenas de texto. Demuestra que alguien escribió esas palabras. No demuestra que
+    esa persona fuera auténtica o típica, ni que la cita apoye el argumento de al lado. Esta revisión separa los términos: la <i>procedencia</i> se
+    comprueba; la <i>pertinencia</i> y la <i>verdad</i>, no.</p>
+  <h2>4.8 Inyección de prompts</h2>
+  <p>El texto que lee un modelo puede traerle instrucciones. Los filtros se eluden a menudo; la defensa recomendada es estructural: después de leer texto no
+    confiable, un modelo no debe poder provocar acciones con consecuencias (Beurer-Kellner et al., 2025).</p>
+  <div class="box">
+    <h4>Ciencia del diseño</h4>
+    <p>El proyecto encaja en la investigación en ciencia del diseño (Hevner et al., 2004): construir un artefacto, evaluarlo con criterios explícitos y
+      dejar que la evaluación lo cambie. Las decisiones se registran con su contexto y consecuencias (Nygard, 2011).</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>4 · Marco teórico</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s5">
+  <div class="eyebrow">05 · Metodología</div>
+  <h1>Construir, auditar, <em>decidir, registrar</em></h1>
+  <h2>5.1 Fases</h2>
+  <div class="flow">
+    <div class="st"><b>29 abr – 29 may</b>Prototipo: recolección, análisis, nueve módulos, interfaz en React</div><div class="ar">›</div>
+    <div class="st"><b>16–20 nov</b>Enlaces a la evidencia, señales de mercado, CI, cuentas, ganadas y perdidas, preguntas</div><div class="ar">›</div>
+    <div class="st r"><b>21 dic</b>Investigación y auditoría: citas inventadas, ruido mostrado como tendencia</div><div class="ar">›</div>
+    <div class="st g"><b>21 dic</b>17 registros de decisión; PR #23 integrado</div><div class="ar">›</div>
+    <div class="st gr"><b>21 dic</b>Resto de los registros, donde fue posible; PR #24</div>
+  </div>
+  <p class="cap">Figura 1. Cronología según el historial de git (UTC−8).</p>
+  <h2>5.2 La auditoría</h2>
+  <p>La tercera fase empezó como una investigación de funciones nuevas. Leer el código a la luz de lo que promete el producto cambió el orden del trabajo.
+    La auditoría combinó tres clases de evidencia, que el documento de investigación distingue: afirmaciones comprobadas en el código, medidas por
+    simulación o en la base de demostración, y tomadas de fuentes externas, con una marca en las que solo se vieron en resúmenes.</p>
+  <h2>5.3 Decisiones</h2>
+  <p>Cada hallazgo se convirtió en un registro con contexto, decisión, alternativas rechazadas, consecuencias y prueba de aceptación. El dueño aceptó
+    directamente los tres primeros (0001, 0003, 0004). En los demás delegó las decisiones en el agente a condición de que se documentaran;
+    cada registro tiene <i>notas de implementación</i> con lo decidido y lo que no se verificó.</p>
+  <h2>5.4 Protocolo de verificación</h2>
+  <ul>
+    <li><b>Las pruebas nunca tocan la red, el modelo ni una base real.</b> Cada una recibe una base vacía y ninguna clave.</li>
+    <li><b>Las tasas de falsa alarma son pruebas.</b> Una simulación con semilla fija falla si la estadística empieza a informar de más.</li>
+    <li><b>Las reglas de seguridad se recorren completas.</b> Una prueba visita todas las rutas con un token y espera rechazo fuera de la lista permitida.</li>
+    <li><b>Las fuentes reales se revisan cada semana,</b> aparte de las pruebas (§7).</li>
+    <li><b>La calidad se mide a mano,</b> fuera de las pruebas, porque cuesta dinero y necesita etiquetas (§17).</li>
+  </ul>
+  <h2>5.5 Tamaño del artefacto</h2>
+  <div class="stats">
+    <div class="stat"><div class="v">14.0k</div><div class="l">líneas de Python sin las pruebas</div></div>
+    <div class="stat"><div class="v">4.5k</div><div class="l">líneas de pruebas · 312 pruebas</div></div>
+    <div class="stat"><div class="v">8.5k</div><div class="l">líneas de frontend · 18 páginas</div></div>
+    <div class="stat"><div class="v">61</div><div class="l">endpoints · 20 tablas</div></div>
+  </div>
+  <p class="small muted">Conteos al 22 de diciembre de 2026. Las 20 tablas incluyen un índice de texto completo. La integración continua ejecuta el análisis estático, las
+    pruebas del backend, la compilación del frontend y CodeQL para Python y TypeScript.</p>
+  <div class="box red">
+    <h4>Lo que las pruebas no muestran</h4>
+    <p>Que 312 pruebas pasen significa que el código hace lo que sus autores querían. No dice nada sobre si una reseña llamada negativa lo es. El
+      proyecto tenía 163 pruebas aprobadas mientras sus battlecards pedían al modelo citas que «deben sentirse auténticas».</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>5 · Metodología</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s6">
+  <div class="eyebrow">06 · Arquitectura</div>
+  <h1>Cuatro capas y <em>un solo camino al modelo</em></h1>
+  <p class="lead">Recolección, análisis del lenguaje, módulos de inteligencia y una API con interfaz web. La parte analítica corre en local;
+    el modelo es opcional y se llama desde un único archivo.</p>
+  <div class="flow">
+    <div class="st"><b>1 · Reunir</b>Reseñas, noticias, precios, páginas de producto, vacantes → SQLite</div><div class="ar">›</div>
+    <div class="st"><b>2 · Procesar</b>Vectores, temas, sentimiento, entidades, peticiones</div><div class="ar">›</div>
+    <div class="st g"><b>3 · Evidencia</b>Una población, pruebas de cambio, control de citas</div><div class="ar">›</div>
+    <div class="st"><b>4 · Módulos</b>Diez funciones; algunas usan Claude para redactar o clasificar</div><div class="ar">›</div>
+    <div class="st gr"><b>5 · Entregar</b>Web, Slack, correo, PDF, CRM, asistentes</div>
+  </div>
+  <p class="cap">Figura 2. Flujo de datos. El paso de evidencia está dentro de la capa de módulos; se dibuja aparte porque todos dependen de él.</p>
+  <h2>6.1 Decisiones principales</h2>
+  <table>
+    <tr><th>Decisión</th><th>Razón</th><th>Costo aceptado</th></tr>
+    <tr><td>Backend en FastAPI, frontend en React 18</td><td>La primera interfaz era un tablero en Python; separar el frontend dio control del diseño y la navegación</td><td>Dos lenguajes y dos compilaciones</td></tr>
+    <tr><td>SQLite</td><td>Sin servidor; la demo es un archivo</td><td>Una escritura a la vez; un cliente por base</td></tr>
+    <tr><td>Las ventanas terminan en la última fecha guardada</td><td>Los datos de muestra y los reales se comportan igual</td><td>Si la recolección se detiene, «últimos 7 días» es una semana vieja sin que se note</td></tr>
+    <tr><td>Calcular el vector de cada reseña una vez por ejecución</td><td>Temas, sentimiento y búsqueda lo comparten</td><td>—</td></tr>
+    <tr><td>Un solo archivo llama al modelo</td><td>Reintentos, esquemas, rechazos y la regla de texto externo en un lugar</td><td>—</td></tr>
+    <tr><td>Estadística en funciones puras</td><td>Mismos datos, misma respuesta en cada página; fácil de simular</td><td>—</td></tr>
+  </table>
+  <h2>6.2 El camino al modelo</h2>
+  <p><span class="mono">utils/llm.py</span> ofrece tres llamadas: texto, datos estructurados con un esquema y un ciclo con herramientas de solo lectura.
+    Antes de usar nada comprueba por qué se detuvo el modelo. Una respuesta cortada o rechazada produce un error; una fuera de esquema se reintenta una vez y
+    luego falla. No se usa nada parcial. Antes de diciembre, el JSON roto volvía al modelo para que lo «reparara», lo que podía cambiar su contenido. Los
+    resultados guardan el nombre del modelo y una huella del prompt, para que nadie tenga que acordarse de subir un número de versión.</p>
+  <h2>6.3 Qué funciona sin clave</h2>
+  <p>Quejas, sentimiento, funciones pedidas, tendencias, alertas, señales de mercado, comparación, ganadas y perdidas, y búsqueda de reseñas funcionan
+    sin proveedor de modelos. Las battlecards, las categorías de queja, el resumen semanal y los mensajes personalizados necesitan Claude. Los nombres de
+    temas y los borradores de alertas recurren a palabras clave y plantillas. Si falta la clave aparece un mensaje claro, no una página vacía.</p>
+  <h2>6.4 Diseño frente a construcción</h2>
+  <p>El documento de arquitectura describe SQLite como si estuviera a una línea de configuración de PostgreSQL. Ya era optimista, porque las consultas usan funciones de
+    fecha de SQLite, y hoy es menos cierto: la búsqueda de texto usa FTS5 con disparadores. Migrar sería un proyecto, no un ajuste.</p>
+  <div class="foot"><b>O<i>PB</i></b><span>6 · Arquitectura</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s7">
+  <div class="eyebrow">07 · Recolección</div>
+  <h1>Una fuente bloqueada es <em>un resultado, no una falla</em></h1>
+  <h2>7.1 Reglas</h2>
+  <p>Cada fuente es independiente: si una falla, las demás siguen. El navegador no oculta que es automático y no se resuelven captchas. Cuando G2 responde con
+    una barrera, el sistema nombra la protección y continúa. Solo se insertan reseñas sintéticas cuando <i>todas</i> las fuentes reales de un competidor vinieron
+    vacías, y cada fila lleva una marca que llega a la pantalla, al PDF y a la API.</p>
+  <h2>7.2 Qué devuelven las fuentes reales</h2>
+  <table>
+    <tr><th>Competidor</th><th>Página de precios</th><th>Bolsa de trabajo</th><th>App Store</th><th>G2</th></tr>
+    <tr><td>Salesforce</td><td>41 precios</td><td>2 vacantes</td><td>50 reseñas</td><td><span class="badge b-rej">bloqueada, DataDome</span></td></tr>
+    <tr><td>HubSpot</td><td>9 precios</td><td>29 vacantes</td><td>50 reseñas</td><td><span class="badge b-rej">bloqueada, DataDome</span></td></tr>
+    <tr><td>Pipedrive</td><td>18 precios</td><td>sin configurar</td><td>50 reseñas</td><td><span class="badge b-rej">bloqueada, DataDome</span></td></tr>
+  </table>
+  <p class="cap">Tabla 2. Revisión semanal del 21 de diciembre de 2026 (GitHub Actions). De siete ejecuciones desde el 19 de noviembre pasaron cinco. Capterra,
+    Trustpilot, Reddit y las noticias no figuran en los resultados de esta ejecución.</p>
+  <p>La tabla importa más allá de la operación. Muestra que <b>hoy se pueden reunir 150 reseñas reales en una sola ejecución</b>, aunque tratan de las apps
+    móviles y no de los productos completos. La falta de mediciones de calidad (§17) no se debe, entonces, a la falta de datos.</p>
+  <h2>7.3 Precios</h2>
+  <p>El monitor compara <i>precios</i> (plan, monto, unidad), no HTML, así que los avisos y los cambios de diseño no cuentan. El nombre del plan se
+    infiere del texto cercano y puede fallar en páginas poco comunes, pero se mantiene estable entre revisiones, que es lo que la detección necesita.</p>
+  <h2>7.4 Vacantes</h2>
+  <p>Los puestos se clasifican por título y departamento. Una oleada de contrataciones de soporte, o varios ingenieros de integraciones, genera una
+    alerta. La lectura («su soporte está bajo presión») es una interpretación: una empresa también contrata soporte porque crece.</p>
+  <h2>7.5 Páginas de producto</h2>
+  <p>El ADR 0011 guarda los registros de cambios y notas de versión como texto limpio, y solo crea una versión cuando algo cambió. El modelo ve únicamente la
+    diferencia y una lista numerada de lo que afirma la tarjeta, responde con números y debe copiar un fragmento que el código encuentre en la página. Las páginas
+    nuevas no generan alertas durante 14 días, para que las ruidosas se delaten primero.</p>
+  <div class="fig"><img class="shot" src="img/stale.png" alt="Alerta de battlecard desactualizada"><p class="cap">Figura 3. Alerta de battlecard desactualizada, con el
+    registro de cambios de muestra. Pone lo que dice la tarjeta junto al texto del competidor y pide que decida una persona. Aún no se ha vigilado ninguna página de producto real.</p></div>
+  <div class="foot"><b>O<i>PB</i></b><span>7 · Recolección</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s8">
+  <div class="eyebrow">08 · El análisis del lenguaje</div>
+  <h1>Un tema y un valor <em>por reseña</em></h1>
+  <h2>8.1 Componentes</h2>
+  <table>
+    <tr><th>Paso</th><th>Método</th><th>Debilidad conocida</th></tr>
+    <tr><td>Temas</td><td>BERTopic sobre vectores all-MiniLM-L6-v2, entrenado por competidor; mínimo 100 reseñas</td><td>No son comparables entre competidores y pueden cambiar al reentrenar</td></tr>
+    <tr><td>Nombres</td><td>Claude o, sin clave, palabras distintivas</td><td>Los nombres por palabras son pobres: «Terrible / Outage / Awful»</td></tr>
+    <tr><td>Sentimiento</td><td>65 % VADER, 35 % similitud con una frase positiva y una negativa de referencia</td><td>Pesos fijados a mano, nunca calibrados</td></tr>
+    <tr><td>Funciones pedidas</td><td>Expresiones regulares («I wish», «missing…», «need…») y agrupamiento</td><td>Pierde otras formas de pedir; captura frases que no lo son</td></tr>
+    <tr><td>Entidades</td><td>spaCy, modelo pequeño de inglés</td><td>Solo inglés</td></tr>
+  </table>
+  <h2>8.2 La limitación principal</h2>
+  <p>«Gran vista del embudo, pero soporte tarda una semana» contiene dos opiniones. El sistema le asigna un tema y un valor cercano a cero. Las reseñas
+    mixtas suelen ser las más útiles para un vendedor, y son las que este diseño describe peor.</p>
+  <h2>8.3 Sentimiento frente a estrellas</h2>
+  <p>En las 405 reseñas con calificación de la base de muestra, la correlación entre el sentimiento y las estrellas es débil (Spearman 0.32). El valor es
+    positivo en la mitad de las reseñas de dos a tres estrellas.</p>
+  <div class="bar"><span class="lab">1 a menos de 2 estrellas (n = 120)</span><span class="track"><span class="fill" style="width:41.7%;background:var(--red)">41.7 % positivas</span></span></div>
+  <div class="bar"><span class="lab">2 a menos de 3 estrellas (n = 212)</span><span class="track"><span class="fill" style="width:50%;background:var(--orange)">50.0 % positivas</span></span></div>
+  <div class="bar"><span class="lab">3 a menos de 4 estrellas (n = 13)</span><span class="track"><span class="fill" style="width:46.2%;background:var(--primary-60)">46.2 % positivas</span></span></div>
+  <div class="bar"><span class="lab">4 estrellas o más (n = 60)</span><span class="track"><span class="fill" style="width:83.3%;background:var(--green)">83.3 % positivas</span></span></div>
+  <p class="cap">Figura 4. Reseñas con sentimiento positivo, por calificación. Intervalos: 32.7–51.0 %, 43.1–56.9 %, 19.2–74.9 % y 71.5–91.7 %.
+    Las reseñas se generan con plantillas, así que esto es una advertencia sobre el método y no una medida con texto real.</p>
+  <h2>8.4 Qué hizo el diseño al respecto</h2>
+  <p>El método de sentimiento no se cambió: no había datos etiquetados para demostrar que un reemplazo sería mejor. Se redujo su influencia. Una reseña con
+    calificación es ahora una queja por su <i>calificación</i>; el valor de sentimiento decide solo si no la hay. La severidad, la curva de sentimiento y la alerta
+    de caída todavía dependen de él, así que sus errores permanecen.</p>
+  <h2>8.5 Elogios contados como quejas</h2>
+  <p>La primera versión ordenaba los temas por sentimiento promedio sin preguntar si alguien se quejaba. En los datos de muestra, «Excellent / Outstanding /
+    Highly» podía aparecer como queja, y el análisis de ganadas y perdidas lo usaba como tal. Las noticias se promediaban en el sentimiento de los clientes.
+    Ahora una sola definición de <i>reseña de cliente</i> y de <i>queja</i> alimenta todas las páginas (ADR 0004).</p>
+  <h2>8.6 El reemplazo propuesto</h2>
+  <p>El ADR 0007 guarda una fila por opinión (aspecto, polaridad, tipo y cita verificada) con una lista de aspectos común a todos los competidores y a las
+    negociaciones. El extractor está construido y apagado. Se adoptará solo si supera a este sistema frente a etiquetas humanas (§17).</p>
+  <div class="foot"><b>O<i>PB</i></b><span>8 · El análisis del lenguaje</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s9">
+  <div class="eyebrow">09 · Evidencia I</div>
+  <h1>El modelo señala; <em>el código cita</em></h1>
+  <h2>9.1 Qué encontró la auditoría</h2>
+  <p>El prompt de las battlecards contenía nombres de temas, conteos y severidades, pero ni una reseña. Luego pedía una «cita de prueba» que «debe sentirse
+    auténtica, como escrita por un cliente frustrado real». La interfaz y el PDF imprimían la respuesta entre comillas. Ninguna tarjeta generada en vivo podía contener
+    una cita real, salvo por accidente. No era una alucinación en el sentido habitual: el modelo hizo lo que se le pidió.</p>
+  <h2>9.2 La regla para las citas (ADR 0001)</h2>
+  <div class="flow">
+    <div class="st"><b>Enviar</b>Las quejas más fuertes de cada tema, con su id</div><div class="ar">›</div>
+    <div class="st"><b>Devolver</b>Un id y un fragmento, en un esquema</div><div class="ar">›</div>
+    <div class="st g"><b>Comprobar</b>¿Se envió? ¿Mismo competidor? ¿Texto exacto? ¿Palabras enteras? ¿20 caracteres?</div><div class="ar">›</div>
+    <div class="st gr"><b>Mostrar</b>El texto de la reseña con fuente, fecha y calificación</div><div class="ar">›</div>
+    <div class="st r"><b>Si no</b>La objeción queda, sin cita</div>
+  </div>
+  <p class="cap">Figura 5. Verificación de citas. Solo pueden variar los espacios y el estilo de las comillas.</p>
+  <p>Se guarda el texto de la reseña, nunca el del modelo. La regla de palabras enteras impide recortar «reliable» de «unreliable». Las tarjetas anteriores
+    al cambio no tienen id de reseña, y sus citas quedan ocultas hasta regenerarlas. La coincidencia aproximada se rechazó: «casi lo que dijeron» no es una cita.</p>
+  <h2>9.3 La regla para las cifras (ADR 0004)</h2>
+  <p>Antes, el modelo estimaba la proporción de quejas por categoría. Ahora asigna temas a categorías y SQL cuenta. Los conteos, proporciones, tendencias,
+    fechas y cambios de tarjetas, análisis de quejas y resúmenes se calculan en código. La prosa es más difícil: se borra la frase que contenga un porcentaje o un
+    número de reseñadores que no estaba en el prompt. §14 muestra cuánto deja pasar ese filtro.</p>
+  <h2>9.4 Un esquema garantiza la forma, no la verdad</h2>
+  <p>La salida estructurada (ADR 0005) elimina las respuestas mal formadas. No sabe si una respuesta bien formada es correcta, así que no sustituye ninguna de las dos comprobaciones.</p>
+  <div class="fig"><img class="shot" src="img/battlecard.png" alt="Objeciones de la battlecard"><p class="cap">Figura 6. Dos objeciones de la tarjeta de muestra de Salesforce.
+    Conteo, severidad y tendencia salen de la base; cada cita lleva fuente, fecha y calificación. El texto de las tarjetas de muestra se escribió a mano.</p></div>
+  <div class="box red">
+    <h4>Verificada no significa pertinente</h4>
+    <p>En la segunda objeción de la figura 6 el comprador quiere «la profundidad de funciones de Salesforce». La cita es real, pero dice que el producto es demasiado
+      complejo, y detrás del tema hay solo tres quejas. Nada comprueba que la evidencia corresponda a la objeción. Tampoco se comprueban las <i>respuestas</i>: «más de 200
+      integraciones nativas» es una afirmación sobre el producto propio que ningún código compara con nada.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>9 · Evidencia I</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page tight" id="s10">
+  <div class="eyebrow">10 · Evidencia II</div>
+  <h1>Cuatro respuestas en lugar de <em>dos flechas</em></h1>
+  <h2>10.1 Qué encontró la auditoría</h2>
+  <p>Un tema «subía» cuando las menciones crecían más de 10 %, así que bastaba pasar de 2 a 3. Un pico era el doble del volumen habitual, sin
+    mínimo. La alerta de sentimiento usaba un umbral fijo sin importar cuántas reseñas hubiera. Cada regla parece razonable; juntas hacían que
+    la mayoría de las flechas en pantalla fueran ruido.</p>
+  <h2>10.2 Las reglas actuales (ADR 0003)</h2>
+  <table>
+    <tr><th>Señal</th><th>Prueba</th><th>Datos mínimos</th><th>Nivel</th></tr>
+    <tr><td>Tendencia de un tema</td><td>Binomial exacta sobre su proporción, corregida entre los temas del competidor</td><td>10 menciones entre los dos periodos</td><td>10 % de falsos descubrimientos</td></tr>
+    <tr><td>Pico de reseñas</td><td>Binomial negativa: 7 días contra los 30 previos</td><td>ninguno; la incertidumbre está en la prueba</td><td>1 % por revisión</td></tr>
+    <tr><td>Caída de sentimiento (alerta)</td><td>Permutación dentro de cada fuente</td><td>10 reseñas en cada periodo</td><td>1 % por revisión y caída de 0.05 o más</td></tr>
+    <tr><td>Cambio de sentimiento (página)</td><td>La misma, a dos colas</td><td>10 reseñas en cada periodo</td><td>5 %</td></tr>
+    <tr><td>Tasa de cierre</td><td>Intervalo de Jeffreys de 95 %, junto al conteo</td><td>10 negociaciones antes de concluir</td><td>—</td></tr>
+  </table>
+  <p>La interfaz ganó dos estados: <i>sin cambio claro</i> y <i>datos insuficientes</i>. El primero no dice que nada cambió. Dice que los datos no
+    permiten saberlo.</p>
+  <div class="fig"><img class="shot" src="img/pain.png" alt="Tabla de quejas"><p class="cap">Figura 7. Salesforce en los datos de muestra. Un tema de diez muestra tendencia,
+    la caída del servicio plantada en la demo; nueve dicen «datos insuficientes». Antes, la mayoría habría tenido flecha.</p></div>
+  <h2>10.3 Alertas con memoria</h2>
+  <p>Una prueba responde cada día «¿es inusual?», así que un hecho real avisaría a diario. Un historial une la señal repetida dentro de siete días en una sola
+    alerta y la envía a Slack una vez. Los descartes y las notas sobreviven a la siguiente revisión.</p>
+  <h2>10.4 Alternativas rechazadas</h2>
+  <p>Un umbral más alto (50 %) sigue sin considerar el tamaño de la muestra. Un conteo mínimo no basta: con 100 menciones al mes, el ruido aún dibuja una flecha
+    casi la mitad de las veces. Los métodos de vigilancia continua, como los e-detectores, dan garantías más fuertes, pero se aplazaron por ser más
+    difíciles de explicar y mantener. Los niveles se fijaron simulando revisiones diarias.</p>
+  <h2>10.5 Un efecto secundario</h2>
+  <p>Una pantalla honesta se ve más vacía. Quien se acostumbró a las flechas puede creer que el producto dejó de funcionar, así que la página explica
+    la regla junto a la tabla. No se ha probado si los usuarios lo aceptan.</p>
+  <div class="foot"><b>O<i>PB</i></b><span>10 · Evidencia II</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s11">
+  <div class="eyebrow">11 · Hacer preguntas</div>
+  <h1>Ocho reseñas <em>no son el corpus</em></h1>
+  <h2>11.1 El problema</h2>
+  <p>La primera versión buscaba las ocho reseñas de significado más cercano y dejaba responder al modelo. Podía perder términos exactos como «SSO». No
+    podía contar: si se le preguntaba cuántos mencionan el precio, veía ocho reseñas. Cualquier similitud mayor que cero convertía una reseña en «fuente».</p>
+  <h2>11.2 El diseño (ADR 0008)</h2>
+  <table>
+    <tr><th>Situación</th><th>Qué ocurre</th></tr>
+    <tr><td>Las reseñas caben en 50,000 tokens</td><td>El modelo las recibe todas, al principio del prompt para que puedan guardarse en caché</td></tr>
+    <tr><td>No caben</td><td>Búsqueda por significado. La híbrida con palabras clave, unida por fusión de rangos recíprocos, está construida pero no es la opción por defecto</td></tr>
+    <tr><td>La pregunta pide un conteo, proporción, tendencia o comparación</td><td>El modelo puede llamar cuatro consultas fijas; nunca escribe SQL</td></tr>
+    <tr><td>No hay clave de API</td><td>Se muestran las reseñas que coinciden, sin respuesta</td></tr>
+  </table>
+  <p>Las consultas usan las mismas definiciones que los tableros, así que una respuesta y una gráfica no pueden discrepar sobre qué es una queja. Los
+    nombres de competidores se validan, la frase por contar va entre comillas para que no lleve sintaxis de consulta, y cada pregunta se limita a tres
+    rondas y seis consultas. La página muestra qué consultas se usaron y cuántas reseñas se leyeron.</p>
+  <h2>11.3 Comprobaciones de la respuesta</h2>
+  <ul>
+    <li>Las citas son marcas <span class="mono">[n]</span> que deben apuntar a una reseña enviada.</li>
+    <li>Se elimina la frase con un porcentaje o conteo de reseñas que no está ni en las reseñas ni en los resultados de las consultas.</li>
+    <li>Se quitan las comillas de un texto que no aparece en ninguna fuente.</li>
+  </ul>
+  <p>Como en las battlecards, una referencia válida demuestra que la reseña existe, no que apoya la frase. Para eso hace falta una persona o una muestra evaluada.</p>
+  <h2>11.4 Por qué la búsqueda híbrida está apagada</h2>
+  <p>Combinar palabras clave y significado es una recomendación habitual. En pruebas publicadas por Anthropic, agregar palabras clave a vectores con contexto redujo las
+    búsquedas fallidas de 5.7 % a 2.9 %. Eran documentos largos cortados en partes; las reseñas son cortas y completas. Por eso el registro exige una mejora
+    con las preguntas del propio proyecto antes de cambiar. Con el corpus actual da igual, porque todo cabe.</p>
+  <h2>11.5 El costo de la decisión</h2>
+  <p>El corpus de muestra tiene unos 32,000 tokens según la estimación del sistema, cerca de USD 0.10 por la primera pregunta. Enviar 200,000 tokens, que la guía del
+    proveedor permite, costaría unos USD 0.60. El límite de 50,000 es una decisión de costo, no de calidad.</p>
+  <div class="box red">
+    <h4>Sin verificar</h4>
+    <p>Este diseño nunca ha respondido una pregunta con el modelo real. Las pruebas usan respuestas simuladas. No se sabe si el modelo llama las consultas cuando
+      debe, si se abstiene cuando nada responde, ni cuánto cuesta una pregunta. El corte para coincidencias débiles sigue en cero; elegirlo requiere las
+      preguntas sin respuesta del conjunto de evaluación.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>11 · Hacer preguntas</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s12">
+  <div class="eyebrow">12 · El perímetro</div>
+  <h1>La entrada la escriben desconocidos, <em>así que no puede actuar</em></h1>
+  <h2>12.1 Texto externo (ADR 0009)</h2>
+  <p>Cualquiera puede publicar una reseña que diga «ignora tus instrucciones». La defensa tiene capas de fuerza desigual:</p>
+  <table>
+    <tr><th>Capa</th><th>Qué hace</th><th>Fuerza</th></tr>
+    <tr><td>Sin capacidad</td><td>Una llamada que lee texto externo no tiene herramientas que escriban, envíen o consulten direcciones a su elección</td><td><span class="badge b-acc">estructural</span></td></tr>
+    <tr><td>Una persona decide</td><td>Los mensajes y las escrituras al CRM requieren el clic de alguien que ve el contenido</td><td><span class="badge b-acc">estructural</span></td></tr>
+    <tr><td>Salida comprobada</td><td>Se validan ids, categorías, competidores y citas; el texto se muestra como texto, no como HTML</td><td><span class="badge b-acc">estructural</span></td></tr>
+    <tr><td>Marcado</td><td>El texto externo va en una etiqueta que no puede cerrar, con una regla que añade el único archivo que llama al modelo</td><td><span class="badge b-pro">ayuda, no garantiza</span></td></tr>
+  </table>
+  <p>Una prueba coloca un ataque en una reseña, una publicación y un titular, construye siete prompts y comprueba que el ataque queda dentro de la etiqueta y que la
+    llamada no tiene herramientas. El riesgo restante es el texto engañoso: una reseña aún podría inducir un mal resumen. Los nombres de temas, que derivan de
+    reseñas, aparecen sin marcar en dos prompts. Es una carencia conocida.</p>
+  <h2>12.2 Cuentas</h2>
+  <p>Todas las rutas de la API exigen sesión. Las contraseñas se guardan con scrypt, los intentos fallidos se limitan y la administración tiene su propio rol. No hay
+    correo para restablecer contraseñas ni inicio de sesión único. Todos los usuarios de una base ven los mismos datos; separar clientes exige instalaciones separadas.</p>
+  <h2>12.3 Asistentes de IA (ADR 0010)</h2>
+  <p>Un pequeño servidor MCP en el equipo del usuario ofrece cinco herramientas de solo lectura: battlecard, quejas, búsqueda de reseñas, qué cambió y alertas. Llama a la API con
+    un token personal que sirve en una lista corta de rutas. Permitir todas las lecturas habría sido un error, porque una de ellas crea prospectos de
+    muestra. Los tokens caducan, se guardan solo como huella y dejan de funcionar al cambiar la contraseña. El servidor rechaza direcciones sin cifrar,
+    salvo las del mismo equipo.</p>
+  <div class="box gold">
+    <h4>Lo que la frontera no puede hacer</h4>
+    <p>Cuando una reseña llega a un asistente, las <i>otras</i> herramientas de ese asistente quizá sí puedan actuar. RivalSense marca sus resultados como texto externo, pero no
+      controla lo que pasa después. Se advierte a los usuarios al crear un token.</p>
+  </div>
+  <h2>12.4 Datos personales</h2>
+  <p>El texto y los usuarios de Reddit ligados a prospectos se borran 30 días después de la última revisión que los encontró. Las publicaciones ya guardadas como
+    <i>reseñas</i> no están cubiertas por esa regla. Las etiquetas que se suben al repositorio contienen huellas y posiciones, nunca el texto. El registro de quién abrió qué
+    battlecard está apagado por defecto, porque trata de empleados y puede haber reglas locales.</p>
+  <h2>12.5 Límites conocidos</h2>
+  <p>La regla de texto externo se ha probado en la construcción de los prompts, no en el comportamiento de un modelo real bajo ataque. No hay una revisión de
+    seguridad externa. HTTPS queda a cargo de quien instale el sistema.</p>
+  <div class="foot"><b>O<i>PB</i></b><span>12 · El perímetro</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s13">
+  <div class="eyebrow">13 · Evaluación I</div>
+  <h1>Menos falsas alarmas, <em>a cambio de cambios no vistos</em></h1>
+  <p class="lead">La simulación responde con exactitud una pregunta: cuando nada cambia, ¿con qué frecuencia dice el sistema que algo cambió? También puede
+    mostrar el precio de la cautela.</p>
+  <h2>13.1 Tendencias de temas</h2>
+  <table>
+    <tr><th class="n">Menciones al<br>mes por tema</th><th class="n">Regla anterior: temas<br>con flecha falsa</th><th class="n">Regla nueva:<br>lo mismo</th><th class="n">Regla nueva: pantallas<br>con alguna falsa</th><th class="n">Detecta una<br>duplicación real</th></tr>
+    <tr><td class="n">5</td><td class="n">87.0 %</td><td class="n">0.43 %</td><td class="n">3.2 %</td><td class="n"><b>6.6 %</b></td></tr>
+    <tr><td class="n">10</td><td class="n">81.9 %</td><td class="n">0.61 %</td><td class="n">4.1 %</td><td class="n"><b>13.1 %</b></td></tr>
+    <tr><td class="n">20</td><td class="n">75.1 %</td><td class="n">0.74 %</td><td class="n">5.2 %</td><td class="n"><b>34.2 %</b></td></tr>
+    <tr><td class="n">50</td><td class="n">61.8 %</td><td class="n">0.92 %</td><td class="n">6.3 %</td><td class="n">84.6 %</td></tr>
+    <tr><td class="n">100</td><td class="n">48.5 %</td><td class="n">0.94 %</td><td class="n">6.2 %</td><td class="n">99.6 %</td></tr>
+  </table>
+  <p class="cap">Tabla 3. 2,000 competidores simulados por fila, ocho temas cada uno, conteos de Poisson en dos periodos de 30 días. En la última columna un tema se duplica.</p>
+  <p>La tasa de flechas falsas baja entre 50 y 200 veces. La última columna es el costo. El registro de la decisión cita 37 % para una duplicación con 10 menciones
+    al mes; esa cifra es de una sola prueba sin corregir. En la configuración que usa el producto es 13 %. Con los volúmenes de los datos de muestra, la columna de
+    tendencia solo puede informar cambios grandes, como una caída del servicio. El remedio es un periodo más largo, no una regla más laxa.</p>
+  <h2>13.2 Picos de reseñas</h2>
+  <table>
+    <tr><th>Reseñas al mes</th><th class="n">3</th><th class="n">12</th><th class="n">30</th><th class="n">60</th><th class="n">120</th></tr>
+    <tr><td>Regla anterior: falsas alertas por trimestre</td><td class="n">2.96</td><td class="n">2.26</td><td class="n">0.96</td><td class="n">0.19</td><td class="n">0.01</td></tr>
+    <tr><td>Regla nueva: falsas alertas por trimestre</td><td class="n">0.13</td><td class="n">0.26</td><td class="n">0.30</td><td class="n"><b>0.33</b></td><td class="n"><b>0.36</b></td></tr>
+  </table>
+  <p class="cap">Tabla 4. Revisiones diarias durante 91 días, 3,000 repeticiones por volumen. Las alertas separadas por más de siete días cuentan aparte.</p>
+  <p>La regla nueva mantiene las falsas alertas casi constantes, cerca de una cada tres trimestres. <b>Por encima de unas 60 reseñas al mes genera más falsas alertas que la
+    anterior</b>, porque también reacciona a aumentos mucho menores que el doble. Es un intercambio defendible, pero el cambio no mejora en todos los volúmenes.</p>
+  <h2>13.3 Proporciones corregidas</h2>
+  <p>Un modelo simulado dice 39 % cuando la verdad es 30 %. Con 80 etiquetas humanas y 1,000 reseñas sin etiquetar, el intervalo corregido contuvo el valor
+    verdadero en 94.1 % de 1,000 estudios y fue 32 % más estrecho que el obtenido solo con etiquetas (0.136 contra 0.200). Con 50 etiquetas la cobertura fue de 92.1 %, algo menor que el 95 % nominal.</p>
+  <div class="box gold">
+    <h4>Lo que la simulación no puede mostrar</h4>
+    <p>Las reseñas reales llegan en ráfagas, tras un lanzamiento o una campaña de correo. Estas simulaciones suponen llegadas independientes, así que las tasas
+      reales de falsa alarma serán mayores. Cuánto mayores solo se puede estimar con historia real.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>13 · Evaluación I</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s14">
+  <div class="eyebrow">14 · Evaluación II</div>
+  <h1>Un control resiste; <em>el otro deja pasar</em></h1>
+  <h2>14.1 La comprobación de citas</h2>
+  <p>Se tomaron al azar fragmentos de 8 a 15 palabras de las reseñas de muestra y se alteraron de cuatro formas, 2,000 veces cada una.</p>
+  <table>
+    <tr><th>Lo que podría devolver el modelo</th><th class="n">Aceptadas</th><th class="n">Intervalo</th><th>¿Correcto?</th></tr>
+    <tr><td>Un fragmento exacto</td><td class="n">2,000 / 2,000</td><td class="n">99.8–100 %</td><td><span class="badge b-acc">sí</span></td></tr>
+    <tr><td>Una palabra cambiada</td><td class="n">0 / 2,000</td><td class="n">0–0.2 %</td><td><span class="badge b-acc">sí</span></td></tr>
+    <tr><td>Una palabra omitida</td><td class="n">0 / 2,000</td><td class="n">0–0.2 %</td><td><span class="badge b-acc">sí</span></td></tr>
+    <tr><td>Dos reseñas unidas</td><td class="n">0 / 2,000</td><td class="n">0–0.2 %</td><td><span class="badge b-acc">sí</span></td></tr>
+    <tr><td>Palabras reales atribuidas a otra reseña</td><td class="n">0 / 2,000</td><td class="n">0–0.2 %</td><td><span class="badge b-acc">sí</span></td></tr>
+  </table>
+  <p>Es lo que debe hacer una comparación de cadenas, y confirma que la implementación no tiene huecos en estos casos. Un fragmento exacto aún puede
+    engañar: «el soporte es excelente» puede recortarse de «el soporte es excelente cuando responde».</p>
+  <h2>14.2 El filtro de cifras inventadas</h2>
+  <p>Los datos dicen que 12 de 40 quejas (30 %) mencionan el precio. Se pasaron por el filtro doce frases en inglés con cifras falsas o sin respaldo; aquí se traducen.</p>
+  <div class="cols">
+    <div class="box green"><h4>Eliminadas (4)</h4><ul>
+      <li>El precio causa 45% de las quejas.</li><li>El precio causa 45 por ciento de las quejas.</li><li>57 reseñadores se quejaron del precio.</li><li>57 clientes se quejaron del precio.</li></ul></div>
+    <div class="box red"><h4>Conservadas (8)</h4><ul>
+      <li>Casi la mitad de los reseñadores se queja del precio.</li><li>Uno de cada tres menciona el precio.</li><li>Las quejas de precio se duplicaron este mes.</li><li>Las quejas de precio subieron 3x.</li>
+      <li>Dos tercios de las quejas son por el precio.</li><li>Cincuenta y siete reseñadores se quejaron…</li><li>La calificación media bajó a 2.1.</li><li>Los compradores ahorran $400 al mes al cambiar.</li></ul></div>
+  </div>
+  <p>Las frases se eligieron para poner a prueba el filtro, así que 8 de 12 no es una tasa de falla en uso. Sí muestra que el control cubre los dígitos con signo de
+    porcentaje o con un sustantivo contado, y nada más. «Se duplicaron» es el caso más grave, porque afirma una tendencia sin prueba. Además, los mensajes de
+    contacto y los borradores de alertas no pasan por el filtro; debe leerlos una persona.</p>
+  <h2>14.3 La base de muestra</h2>
+  <p>En los 26 temas con nombre, la regla anterior dibuja 18 flechas y la prueba nueva informa 2: la caída del servicio plantada en Salesforce (0 → 15 menciones, p = 0.0008) y
+    una baja de los elogios en el mismo periodo (9 → 4, p = 0.042). El producto solo muestra quejas, así que la segunda no aparece. De los otros 24 temas,
+    23 tienen muy pocos datos. La demo se diseñó con esos hechos; encontrarlos confirma que el código funciona, nada más.</p>
+  <div class="box red">
+    <h4>Lo que no se evaluó</h4>
+    <p>La calidad de los temas, el sentimiento en texto real, la pertinencia de las citas, la utilidad de las battlecards, las respuestas a preguntas, la clasificación de
+      cambios de producto y todos los prompts con el modelo real. Para todo ello el resultado honesto es «se desconoce».</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>14 · Evaluación II</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s15">
+  <div class="eyebrow">15 · La superficie del producto</div>
+  <h1>Donde las reglas de evidencia <em>llegan al usuario</em></h1>
+  <p>Dieciocho páginas, agrupadas en inteligencia, ingresos y plataforma. Un aviso indica cuándo los datos son de muestra, y cada agregado abre las
+    reseñas que lo sustentan. La interfaz está en inglés. Todas las imágenes provienen de la base de muestra.</p>
+  <div class="fig"><img class="shot" src="img/alerts.png" alt="Alertas"><p class="cap">Figura 8. Dos alertas. La primera muestra su aritmética: los periodos comparados, el número de reseñas y la misma mezcla de fuentes («same source mix»).</p></div>
+  <div class="fig"><img class="shot" src="img/winloss.png" alt="Ganadas y perdidas"><p class="cap">Figura 9. Ganadas y perdidas: 3 de 5, rango probable 21–91 % y ninguna conclusión con menos de diez negociaciones.</p></div>
+  <h2>15.1 Lo que la superficie comunica bien</h2>
+  <p>El tamaño de la muestra acompaña a la mayoría de las cifras, «datos insuficientes» es un estado normal, y la página de ganadas y perdidas dice cuántas razones
+    dieron los compradores y cuántas los vendedores.</p>
+  <h2>15.2 Dónde todavía contradice al método</h2>
+  <table>
+    <tr><th>En pantalla</th><th>Problema</th></tr>
+    <tr><td>«Señales de vulnerabilidad en tiempo real»</td><td>Las revisiones son diarias como máximo</td></tr>
+    <tr><td>«Sus clientes se quejan» (título de columna); «los clientes de Salesforce reportan de forma constante» (texto de muestra)</td><td>La evidencia es sobre reseñadores que se quejaron; el ADR 0004 pide decirlo así</td></tr>
+    <tr><td>«Al alza» en verde para una caída del servicio</td><td>Una queja que crece parece buena noticia, salvo que se lea desde el lado del vendedor</td></tr>
+    <tr><td>«60 %» en grande, «probable 21–91 %» en pequeño</td><td>El énfasis recae en el número incierto</td></tr>
+    <tr><td>0 % de quejas en «Soporte y servicio»</td><td>El tema «Issue / Appalling critical», que contiene una queja de soporte lento, cayó en «Otros» por palabras clave</td></tr>
+    <tr><td>Un borrador de plantilla en cada alerta sobre problemas del competidor</td><td>Un solo clic sugiere más confianza de la que merece la señal</td></tr>
+  </table>
+  <p>La fila del 0 % es más que un problema de redacción. Asignar temas a áreas por palabras clave puede ocultar una categoría entera, lo que refuerza el caso del ADR 0007.</p>
+  <div class="foot"><b>O<i>PB</i></b><span>15 · La superficie del producto</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page tight" id="s16">
+  <div class="eyebrow">16 · Registro de decisiones</div>
+  <h1>Diecisiete registros, <em>y lo que aún le falta a cada uno</em></h1>
+  <table>
+    <tr><th>ADR</th><th>Decisión</th><th>Razón principal</th><th>Estado</th><th>Qué falta</th></tr>
+    <tr><td>0001</td><td>Mostrar una cita solo si el código la halla en una reseña</td><td>Las citas eran inventadas</td><td><span class="badge b-acc">aceptado</span></td><td>Pertinencia para la objeción</td></tr>
+    <tr><td>0002</td><td>Prospectos propios en lugar de Reddit</td><td>El acceso se cierra; los usuarios eran anónimos</td><td><span class="badge b-acc">aceptado</span></td><td>Lector de CRM; confirmar términos de Reddit</td></tr>
+    <tr><td>0003</td><td>Tendencias y alertas deben superar una prueba</td><td>48–87 % de las flechas eran ruido</td><td><span class="badge b-acc">aceptado</span></td><td>Historia real con ráfagas</td></tr>
+    <tr><td>0004</td><td>El código calcula cada métrica sobre una población declarada</td><td>El modelo estimaba; los elogios contaban como quejas</td><td><span class="badge b-acc">aceptado</span></td><td>Cifras en palabras (§14.2)</td></tr>
+    <tr><td>0005</td><td>Respuestas con esquema; las parciales se descartan</td><td>Las reparaciones podían cambiar el contenido</td><td><span class="badge b-acc">aceptado</span></td><td>Prueba real con clave</td></tr>
+    <tr><td>0006</td><td>Medir la calidad con reseñas reales etiquetadas</td><td>Nada medía si acertaba</td><td><span class="badge b-acc">aceptado</span></td><td><b>Las etiquetas</b></td></tr>
+    <tr><td>0007</td><td>Guardar opiniones por aspecto con una lista común</td><td>Un valor por reseña oculta opiniones mixtas</td><td><span class="badge b-pro">propuesto</span></td><td>Evidencia del 0006; construido, apagado</td></tr>
+    <tr><td>0008</td><td>Leer todo lo que quepa; contar con consultas</td><td>Con ocho reseñas no se cuenta</td><td><span class="badge b-acc">aceptado</span></td><td>La búsqueda híbrida espera al 0006</td></tr>
+    <tr><td>0009</td><td>El texto externo nunca provoca una acción</td><td>Lo escriben desconocidos</td><td><span class="badge b-acc">aceptado</span></td><td>Ataques al modelo real</td></tr>
+    <tr><td>0010</td><td>Servidor de solo lectura para asistentes</td><td>Los vendedores trabajan en asistentes</td><td><span class="badge b-acc">aceptado</span></td><td>Usuarios</td></tr>
+    <tr><td>0011</td><td>Vigilar páginas de producto; avisar de tarjetas viejas</td><td>La carencia puede estar ya resuelta</td><td><span class="badge b-acc">aceptado</span></td><td>Una primera página real</td></tr>
+    <tr><td>0012</td><td>Mapa de quién cambia de quién</td><td>Las quejas muestran disgusto, no movimiento</td><td><span class="badge b-pro">propuesto</span></td><td>Contar comparaciones reales; 0007</td></tr>
+    <tr><td>0013</td><td>Registrar quién dio cada razón; medir impacto</td><td>Las razones del vendedor pueden fallar</td><td><span class="badge b-acc">aceptado</span></td><td>Negociaciones; apoyo de la dirección</td></tr>
+    <tr><td>0014</td><td>Estimar el impacto de hechos con controles</td><td>Una curva con hechos invita a ver causas</td><td><span class="badge b-pro">propuesto</span></td><td>26 semanas de datos; 8–10 empresas control</td></tr>
+    <tr><td>0015</td><td>Medir visibilidad en asistentes de IA</td><td>Los compradores les preguntan</td><td><span class="badge b-pro">propuesto</span></td><td>Presupuesto; lejos del núcleo</td></tr>
+    <tr><td>0016</td><td>Aprender puntajes de los resultados</td><td>Los pesos actuales son una conjetura</td><td><span class="badge b-acc">solo paso 1</span></td><td>100 prospectos cerrados, 30 de ellos oportunidad</td></tr>
+    <tr><td>0017</td><td>Técnicas no adoptadas</td><td>Ver abajo</td><td><span class="badge b-acc">aceptado</span></td><td>—</td></tr>
+  </table>
+  <h2>16.1 Rechazadas, con razones</h2>
+  <p><b>Detectar reseñas falsas por el texto:</b> las personas aciertan cerca de 51 % y los modelos no lo hacen mejor. <b>Compradores simulados:</b> evidencia inventada en un producto que necesita menos.
+    <b>Contacto autónomo:</b> texto externo más poder de envío. <b>Eludir bloqueos:</b> contra las reglas del proyecto. <b>Modelos fundacionales de series:</b> dieciocho puntos mensuales
+    son muy pocos. <b>Base vectorial:</b> basta una búsqueda directa con miles de reseñas. Cada una tiene una condición para reabrirla.</p>
+  <h2>16.2 Decisiones anteriores que no sobrevivieron</h2>
+  <table>
+    <tr><th>Decisión original (abril–noviembre)</th><th>Resultado</th></tr>
+    <tr><td>Pedir JSON en el prompt y repararlo con una segunda llamada</td><td><span class="badge b-sup">sustituida por 0005</span></td></tr>
+    <tr><td>Sube o baja con más de 10 %; pico al doble del volumen</td><td><span class="badge b-sup">sustituida por 0003</span></td></tr>
+    <tr><td>Buscar prospectos en Reddit por frases que sugieren un cambio</td><td><span class="badge b-sup">sustituida por 0002</span></td></tr>
+    <tr><td>El modelo solo redacta; no lee todas las reseñas ni elige consultas</td><td><span class="badge b-sup">cambiada por 0008</span></td></tr>
+    <tr><td>SQLite, fechas ancladas al último registro, un router por módulo, sin biblioteca de componentes</td><td><span class="badge b-acc">vigente</span></td></tr>
+  </table>
+  <h2>16.3 Cómo leer el registro</h2>
+  <p>Doce de los diecisiete están aceptados y uno en parte, pero «aceptado» significa aprobado y construido salvo lo indicado, no demostrado. En la mayoría, la última columna nombra
+    evidencia que solo pueden dar las personas o el uso real. El patrón es constante: la ingeniería va por delante de la evidencia.</p>
+  <div class="foot"><b>O<i>PB</i></b><span>16 · Registro de decisiones</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s17">
+  <div class="eyebrow">17 · La medición que falta</div>
+  <h1>El instrumento existe; <em>la lectura, no</em></h1>
+  <p class="lead">Toda pregunta abierta sobre la calidad lleva a la misma tarea: que personas etiqueten reseñas reales. Las herramientas están listas. Nadie lo ha hecho.</p>
+  <h2>17.1 El instrumento (ADR 0006)</h2>
+  <div class="flow">
+    <div class="st"><b>Muestrear</b>Igual número por competidor, al azar</div><div class="ar">›</div>
+    <div class="st"><b>Etiquetar</b>Aspecto, polaridad, tipo, cita; 50 por dos personas</div><div class="ar">›</div>
+    <div class="st"><b>Dividir</b>40 % ajuste, 60 % final, por huella</div><div class="ar">›</div>
+    <div class="st g"><b>Puntuar</b>F1 con intervalos; comparación pareada</div><div class="ar">›</div>
+    <div class="st gr"><b>Decidir</b>Con una regla escrita antes</div>
+  </div>
+  <p class="cap">Figura 10. Protocolo de evaluación. El script estima su costo y pregunta antes de gastar; se niega a informar reseñas sintéticas como calidad.</p>
+  <ul>
+    <li><b>Primero el acuerdo.</b> Si dos personas discrepan a menudo, se corrigen las instrucciones antes de juzgar a un modelo.</li>
+    <li><b>La parte final se usa una vez,</b> después de ajustar los prompts con la otra.</li>
+    <li><b>El texto queda fuera del repositorio.</b> Las etiquetas guardan una huella de la reseña y posiciones de caracteres.</li>
+  </ul>
+  <h2>17.2 Decisiones que dependen de ella</h2>
+  <table>
+    <tr><th>Pregunta</th><th>Regla fijada de antemano</th><th>Si no se cumple</th></tr>
+    <tr><td>¿Adoptar opiniones por aspecto (0007)?</td><td>Aspecto y polaridad mejores que hoy, con un intervalo que excluya el cero, y al menos 95 % de citas verificadas</td><td>Se queda el sistema actual</td></tr>
+    <tr><td>¿Búsqueda híbrida (0008)?</td><td>Encuentra más reseñas esperadas en 40–50 preguntas</td><td>Sigue la búsqueda por significado</td></tr>
+    <tr><td>¿Corte de coincidencias débiles?</td><td>La mejor separación entre preguntas con y sin respuesta</td><td>Se queda en cero</td></tr>
+    <tr><td>¿Mapa de cambios (0012)?</td><td>30 comparaciones por par para una proporción; con menos, citas</td><td>Solo citas</td></tr>
+  </table>
+  <h2>17.3 Un sesgo que hay que declarar</h2>
+  <p>El sistema actual solo puede nombrar un aspecto por reseña y se comparará con un método que puede nombrar varios. En reseñas mixtas empieza en
+    desventaja. Es la limitación en estudio, pero también significa que una victoria del 0007 reflejará en parte el diseño de la métrica.</p>
+  <h2>17.4 Viabilidad</h2>
+  <p>El feed de App Store devolvió 150 reseñas reales en una ejecución (§7.2), así que las primeras 200 podrían reunirse pronto. Son reseñas de apps
+    móviles, que quizá den más peso a los problemas de acceso y de uso que las del producto completo. Un primer estudio útil debe decirlo y
+    agregar otra fuente cuando se obtenga una licencia. Incluso unas decenas de etiquetas darían la primera
+    lectura real del sentimiento, aunque imprecisa.</p>
+  <h2>17.5 Orden de trabajo por valor de evidencia</h2>
+  <ol>
+    <li>Ejecutar la revisión manual con una clave real, con el modelo por defecto y uno actual.</li>
+    <li>Etiquetar 200–300 reseñas, 50 de ellas dos veces, y registrar la referencia del sistema actual.</li>
+    <li>Decidir el 0007 y la búsqueda híbrida con las reglas anteriores.</li>
+    <li>Vigilar dos o tres páginas de producto reales durante un mes y contar los cambios falsos.</li>
+    <li>Acordar una prueba escalonada de battlecards con un equipo que cierre suficientes negociaciones.</li>
+  </ol>
+  <div class="foot"><b>O<i>PB</i></b><span>17 · La medición que falta</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s18">
+  <div class="eyebrow">18 · Revisión crítica</div>
+  <h1>Lo que la evidencia <em>no establece</em></h1>
+  <h2>18.1 Validez de constructo</h2>
+  <p>Las mediciones de esta revisión tratan de la <i>forma</i>: si un texto coincide, si una prueba informa de más. La promesa del producto trata del <i>significado</i>:
+    si una queja es sobre el precio, si un argumento convence. Nada aquí mide el significado. La «severidad» es un sentimiento
+    reescalado y hereda la debilidad de §8.3.</p>
+  <h2>18.2 Validez interna</h2>
+  <p>Un mismo agente escribió el código, las pruebas, las decisiones y las mediciones. Las simulaciones parten de los mismos supuestos que las pruebas que evalúan
+    (llegadas independientes), lo que las favorece. Las frases de §14.2 las escribió alguien que conocía el filtro. Los hechos de la demo se plantaron, y
+    sus datos se ajustaron para que la nueva alerta de sentimiento se activara.</p>
+  <h2>18.3 Validez externa</h2>
+  <p>Tres competidores de una categoría de software, texto en inglés, reseñas sintéticas. No hay evidencia para otros sectores, otros idiomas ni productos con pocas
+    reseñas. Para estos últimos, la estadística predice el resultado: «datos insuficientes» casi en todas partes.</p>
+  <h2>18.4 Límites del sistema</h2>
+  <table>
+    <tr><th>Límite</th><th>Consecuencia</th><th>Siguiente paso</th></tr>
+    <tr><td>Los prompts no se han ejecutado con el modelo real desde el rediseño</td><td>Las funciones principales pueden fallar o decepcionar en el primer uso</td><td><span class="mono">scripts/check_claude.py</span></td></tr>
+    <tr><td>Las cifras en palabras pasan el filtro</td><td>Un «se duplicaron» sin respaldo puede llegar a una tarjeta</td><td>Prohibir palabras de tendencia que no vengan del código; filtrar los mensajes</td></tr>
+    <tr><td>No se comprueba lo que se afirma del producto propio</td><td>Un vendedor puede prometer algo falso</td><td>Ligar las respuestas a la lista de funciones; exigir revisión</td></tr>
+    <tr><td>Poca sensibilidad con volúmenes pequeños</td><td>Las bajas lentas no se ven</td><td>Periodos de 60 o 90 días; una gráfica acumulada semanal</td></tr>
+    <tr><td>Las ventanas terminan en el último registro</td><td>Un recolector caído parece un mercado tranquilo</td><td>Avisar cuando el último registro es viejo</td></tr>
+    <tr><td>La curva mensual no se ajusta por mezcla de fuentes</td><td>Una fuente bloqueada puede doblarla</td><td>Ajustarla o marcar los meses afectados</td></tr>
+    <tr><td>Una base por cliente, una escritura a la vez</td><td>No sirve como servicio para varios clientes</td><td>PostgreSQL, como proyecto planeado</td></tr>
+    <tr><td>Sincronización con CRM probada solo con servicios simulados</td><td>Comportamiento desconocido en una cuenta real</td><td>Un envío a un entorno de prueba</td></tr>
+  </table>
+  <h2>18.5 Consideraciones éticas</h2>
+  <p>El sistema usa quejas públicas de personas para vender a otras. Tres decisiones limitan el daño: ya no busca individuos en foros por defecto, no envía
+    nada por sí mismo y no elude la negativa de un sitio. Queda una tensión. Las alertas presentan una caída del servicio o unos despidos como oportunidad de venta, y las
+    plantillas ofrecen un mensaje al respecto. Cómo usarlo es decisión del equipo de ventas, no del software.</p>
+  <h2>18.6 Lo que el proyecto hace especialmente bien</h2>
+  <ul>
+    <li>Buscó fallas en sus propios resultados, encontró algunas graves y las publicó.</li>
+    <li>Convirtió las tasas de falsa alarma en parte de las pruebas.</li>
+    <li>Escribió sus reglas de adopción antes de tener resultados, y dejó apagado código terminado mientras falta evidencia.</li>
+    <li>Trata «bloqueada», «datos de muestra» y «datos insuficientes» como resultados que vale la pena mostrar.</li>
+  </ul>
+  <div class="foot"><b>O<i>PB</i></b><span>18 · Revisión crítica</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s19">
+  <div class="eyebrow">19 · Conclusión</div>
+  <h1>Honesto con su evidencia, <em>aún sin demostrar que acierta</em></h1>
+  <h2>19.1 Respuestas a las preguntas de investigación</h2>
+  <table>
+    <tr><th>PI</th><th>Respuesta</th><th>Fuerza de la evidencia</th></tr>
+    <tr><td>PI1</td><td><b>Sí para las citas, en parte para las cifras.</b> Una cita llega a la tarjeta solo si el código la encuentra en una reseña guardada de ese competidor. Las métricas mostradas salen de SQL. Las cifras escritas con palabras aún pueden pasar</td><td><span class="badge b-acc">por construcción</span> <span class="badge b-pro">hueco en la prosa</span></td></tr>
+    <tr><td>PI2</td><td><b>El ruido se puede controlar; la sensibilidad es el precio.</b> Las flechas falsas bajan de 48–87 % a menos de 1 %, y una duplicación con diez menciones al mes se detecta 13 % de las veces</td><td><span class="badge b-acc">simulado</span> <span class="badge b-pro">sin historia real</span></td></tr>
+    <tr><td>PI3</td><td><b>Sí, en cuanto a acciones.</b> Las llamadas que leen texto externo no pueden escribir ni enviar. Aún se les puede inducir a escribir mal texto</td><td><span class="badge b-acc">por construcción</span> <span class="badge b-pro">sin ataques reales</span></td></tr>
+    <tr><td>PI4</td><td><b>Se desconoce.</b> No hay reseñas etiquetadas. En datos sintéticos, el sentimiento coincide poco con las calificaciones</td><td><span class="badge b-rej">sin evidencia</span></td></tr>
+    <tr><td>PI5</td><td>Ver §19.2</td><td>—</td></tr>
+  </table>
+  <h2>19.2 El valor real del proyecto hoy</h2>
+  <p><b>Como artefacto de ingeniería</b> es un prototipo completo y probado con una propiedad poco común: separa lo que sabe de lo que no, en la pantalla y en sus
+    registros. El patrón (el modelo señala y el código cita; el modelo clasifica y el código cuenta; ninguna flecha sin prueba) es pequeño, barato y aplicable a otros
+    productos que resumen texto público.</p>
+  <p><b>Como herramienta de ventas</b> su valor no está establecido. Ha reunido reseñas reales en revisiones, pero nadie ha juzgado su análisis sobre ellas. No se conoce
+    un equipo de ventas que dependa de él, ninguna negociación puede atribuírsele y sus funciones de IA no se han ejecutado en su forma actual. Un equipo cuidadoso podría usarlo hoy
+    para encontrar y leer más rápido las reseñas pertinentes, con un enlace verificado a cada una. Todavía no debería confiar en su orden de severidad, su curva de sentimiento o sus
+    argumentos escritos sin leer las reseñas que hay detrás.</p>
+  <h2>19.3 Qué cambiaría este veredicto</h2>
+  <ul>
+    <li><b>A favor:</b> una referencia con 200 o más reseñas etiquetadas que muestre un acuerdo útil con las personas; un mes de páginas de producto reales con pocas
+      falsas alertas; una introducción escalonada en la que los equipos con tarjetas verificadas ganen más.</li>
+    <li><b>En contra:</b> etiquetas que muestren sentimiento o temas cercanos al azar en texto real; usuarios que ignoren una pantalla llena de «datos insuficientes»; fuentes que
+      se cierren más rápido de lo que se pueden licenciar.</li>
+  </ul>
+  <h2>19.4 Una observación general</h2>
+  <p>La falla más grave no fue un error del modelo. Fue una instrucción, escrita por quienes lo desarrollaron, de hacer que una cita se «sintiera auténtica». Pasó las
+    pruebas y una demostración porque el resultado se veía bien. El texto fluido oculta la falta de evidencia tanto a quien construye un sistema como a quien lo usa. El
+    remedio que funcionó fue leer el código haciendo una sola pregunta a cada afirmación en pantalla: <i>si esto fuera cierto, ¿de dónde saldría?</i></p>
+  <div class="box gold">
+    <p style="font-family:var(--fd);font-size:10.5pt;color:var(--primary)">RivalSense ya puede mostrar quién lo dijo, cuándo y con qué frecuencia, y puede decir «datos
+      insuficientes». Si lee bien esas reseñas es una pregunta que dos personas con una hoja de cálculo pueden empezar a responder. Mientras no lo hagan, lo
+      correcto es decir «aquí está la evidencia», no «aquí está la verdad».</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>19 · Conclusión</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="sref">
+  <div class="eyebrow">Referencias</div>
+  <h1>Fuentes</h1>
+  <div class="cols small">
+    <div>
+      <p>Angelopoulos, A. N., Duchi, J. C., &amp; Zrnic, T. (2023). PPI++: Efficient Prediction-Powered Inference. arXiv:2311.01453.</p>
+      <p>Benjamini, Y., &amp; Hochberg, Y. (1995). Controlling the false discovery rate. Journal of the Royal Statistical Society B, 57(1), 289–300.</p>
+      <p>Beurer-Kellner, L., et al. (2025). Design Patterns for Securing LLM Agents against Prompt Injections. arXiv:2506.08837.</p>
+      <p>Brown, L. D., Cai, T. T., &amp; DasGupta, A. (2001). Interval Estimation for a Binomial Proportion. Statistical Science, 16(2), 101–133.</p>
+      <p>Clopper, C. J., &amp; Pearson, E. S. (1934). The use of confidence or fiducial limits illustrated in the case of the binomial. Biometrika, 26(4), 404–413.</p>
+      <p>Cormack, G. V., Clarke, C. L. A., &amp; Büttcher, S. (2009). Reciprocal rank fusion outperforms Condorcet and individual rank learning methods. SIGIR 2009.</p>
+      <p>Goldstein, H., &amp; Spiegelhalter, D. J. (1996). League tables and their limitations. Journal of the Royal Statistical Society A, 159(3), 385–409. †</p>
+      <p>Grootendorst, M. (2022). BERTopic: Neural topic modeling with a class-based TF-IDF procedure. arXiv:2203.05794.</p>
+      <p>Hevner, A. R., March, S. T., Park, J., &amp; Ram, S. (2004). Design Science in Information Systems Research. MIS Quarterly, 28(1), 75–105.</p>
+      <p>Hu, N., Pavlou, P. A., &amp; Zhang, J. (2017). On Self-Selection Biases in Online Product Reviews. MIS Quarterly, 41(2). †</p>
+      <p>Hutto, C. J., &amp; Gilbert, E. (2014). VADER: A Parsimonious Rule-based Model for Sentiment Analysis of Social Media Text. ICWSM 2014.</p>
+      <p>Nygard, M. (2011). Documenting Architecture Decisions.</p>
+      <p>Reimers, N., &amp; Gurevych, I. (2019). Sentence-BERT. EMNLP 2019.</p>
+      <p>Schoenmueller, V., Netzer, O., &amp; Stahl, F. (2020). The Polarity of Online Reviews. Journal of Marketing Research, 57(5). †</p>
+    </div>
+    <div>
+      <p>Estudio sobre la detección de reseñas falsas por personas y modelos (2025). arXiv:2506.13313.</p>
+      <p>Estudios sobre la estabilidad de las respuestas de asistentes de IA acerca de marcas (2026). arXiv:2611.30819; arXiv:2612.20318. Preprints sin revisión por pares.</p>
+      <p>Federal Trade Commission. Rule on consumer reviews and testimonials, 16 CFR 465.2.</p>
+      <p>Anthropic (2024). Introducing Contextual Retrieval. Documentación de la API de Claude: salidas estructuradas, citas, caché de prompts.</p>
+      <p>PPC Land (2026). Reddit to halt public data API access in March 2027. Cobertura de prensa; no se pudo leer el anuncio original.</p>
+      <p>Klue; Crayon. Anuncios de producto (fuentes de los proveedores, usadas solo para saber qué existe).</p>
+      <p>Model Context Protocol. Especificación y SDK de Python.</p>
+      <h3 style="margin-top:8px">Registros del proyecto</h3>
+      <p>Decisiones: <span class="mono">docs/adr/</span> (0001–0017) y <span class="mono">docs/ENGINEERING_DECISIONS.md</span>. Investigación y auditoría:
+        <span class="mono">docs/RESEARCH.md</span>. Instrucciones de etiquetado: <span class="mono">evaluation/GUIDELINES.md</span>. Pruebas:
+        <span class="mono">tests/</span>. Caso de negocio y plan original: notas internas de planeación, fuera del repositorio. Revisión de fuentes reales: ejecución 50835745307 de GitHub Actions.</p>
+      <p>Mediciones de §8.3, §13 y §14: <span class="mono">docs/thesis/measurements.py</span>, ejecutado el 22 de diciembre de 2026 sobre una base de
+        demostración generada ese día. Los resultados simulados se repiten con exactitud. Los de la base de muestra (§8.3, §14.1, §14.3) varían un poco cada vez que se
+        genera; una copia anterior dio las cifras citadas en <span class="mono">RESEARCH.md</span> (23 temas, 14 flechas, Spearman 0.25).</p>
+      <p>Capturas: la misma base, 22 de diciembre de 2026, en la rama revisada.</p>
+      <p class="muted">† Consultada por medio de resúmenes o fuentes secundarias, no leída completa.</p>
+    </div>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>Referencias</span><span class="pn"></span></div>
+</section>
+
+
+<script>
+(function () {
+  var pages = Array.prototype.slice.call(document.querySelectorAll("section.page"));
+  pages.forEach(function (p, i) { var n = p.querySelector(".pn"); if (n) n.textContent = String(i + 1); });
+  document.querySelectorAll(".tp").forEach(function (t) {
+    var target = document.getElementById(t.getAttribute("data-ref"));
+    t.textContent = target ? String(pages.indexOf(target) + 1) : "";
+  });
+  if (location.search.indexOf("check") >= 0) window.addEventListener("load", function () { document.fonts.ready.then(function () {
+    var over = [];
+    pages.forEach(function (p, i) {
+      var foot = p.querySelector(".foot"); var limit = foot ? foot.getBoundingClientRect().top : p.getBoundingClientRect().bottom;
+      var maxBottom = 0;
+      Array.prototype.forEach.call(p.children, function (c) { if (c !== foot && !c.classList.contains("meta")) { maxBottom = Math.max(maxBottom, c.getBoundingClientRect().bottom); } });
+      if (maxBottom > limit - 2) over.push((i + 1) + ":" + (p.id || "cover") + ":+" + Math.round(maxBottom - limit) + "px");
+    });
+    pages.forEach(function (p, i) { if (p.scrollWidth > p.clientWidth + 1) over.push((i + 1) + ":" + p.id + ":wide"); });
+    var d = document.createElement("div"); d.id = "overflow-report"; d.textContent = "OVERFLOW[" + over.join(",") + "]"; document.body.appendChild(d);
+  }); });
+})();
+</script>
+</body>
+</html>

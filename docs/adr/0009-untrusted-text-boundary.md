@@ -1,6 +1,6 @@
 # 0009: Text from outside never triggers an action
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-21)
 - **Date:** 2026-12-21
 - **Research:** [3.1](../RESEARCH.md#31-mcp-server)
 
@@ -32,3 +32,12 @@ Reviews, posts, news and competitor pages are written by strangers and may conta
 
 - Tests place an instruction inside a review and confirm that code-level checks hold: no unknown IDs, no unverified quotes, no action taken.
 - Every prompt that includes outside text uses the shared helper.
+
+## Implementation notes
+
+- `utils/untrusted.py` marks outside text. It is JSON inside a tag, with `<` escaped, so the text cannot close its own tag.
+- **The rule is added by `utils/llm.py`** whenever a prompt contains marked text. A module cannot forget it.
+- A test runs all seven prompts with an attack inside a review, post or headline. It checks that the attack appears only inside the tag and that the call has no tools.
+- Text taken from reviews counts as outside text too: feature requests, topic keywords and the top pain point.
+- The UI already rendered model output as text, and the PDF and email exports already escaped it. No change was needed.
+- **Known gap:** topic names are short and come from our own code or a Claude call, so battlecard and churn prompts show them unmarked in the headings.

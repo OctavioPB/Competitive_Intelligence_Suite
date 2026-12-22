@@ -1,4 +1,4 @@
-"""Check competitor pricing pages and job boards, and store what changed.
+"""Check competitor pricing pages, product pages and job boards, and store what changed.
 
 Usage (from the project root):
     python ingestion/run_signals.py                         # all competitors
@@ -23,7 +23,9 @@ from ingestion.browser import FetchError
 from ingestion.scraper_g2 import ScrapingError
 from ingestion.scraper_jobs import fetch_postings
 from ingestion.scraper_pricing import fetch_price_points
+from ingestion.scraper_product_pages import fetch_blocks
 from modules.market_signals import describe_changes, record_job_postings, record_pricing_check
+from modules.product_changes import classify_pending, record_page_check
 from modules.settings_store import competitors as all_competitors
 
 logger = logging.getLogger(__name__)
@@ -36,7 +38,7 @@ def check_competitor(competitor: CompetitorConfig, today: date | None = None) ->
     """
     name = competitor["name"]
     today = today or date.today()
-    report: dict[str, Any] = {"competitor": name, "pricing": [], "jobs": None, "errors": []}
+    report: dict[str, Any] = {"competitor": name, "pricing": [], "product": [], "jobs": None, "errors": []}
 
     for url in competitor.get("pricing_urls", []):
         try:
@@ -54,6 +56,21 @@ def check_competitor(competitor: CompetitorConfig, today: date | None = None) ->
             "changes": describe_changes(result["added"], result["removed"]),
         })
         logger.info("[%s] pricing %s: %s (%d price points)", name, url, result["status"], len(points))
+
+    for url in competitor.get("product_pages", []):
+        try:
+            blocks = fetch_blocks(url)
+        except FetchError as exc:
+            logger.warning("[%s] product page %s: %s", name, url, exc)
+            report["errors"].append(f"Product page {url}: {exc}")
+            continue
+        result = record_page_check(name, url, blocks, today)
+        report["product"].append({
+            "url": url, "status": result["status"], "added": len(result["added"]), "removed": len(result["removed"]),
+        })
+        logger.info("[%s] product page %s: %s", name, url, result["status"])
+    if competitor.get("product_pages"):
+        classify_pending(name)
 
     careers = competitor.get("careers")
     if careers:

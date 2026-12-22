@@ -8,6 +8,7 @@ logger = logging.getLogger(__name__)
 
 def job_scrape_and_process() -> None:
     """Daily job: run full ingestion then NLP pipeline for all competitors."""
+    from modules.prospect_pipeline import remove_expired_post_text
     from modules.settings_store import competitors
     from ingestion.run_ingestion import run_for_competitor as ingest
     from pipeline.run_pipeline import run_for_competitor as process
@@ -20,6 +21,7 @@ def job_scrape_and_process() -> None:
             logger.info("Processed competitor: %s", competitor["name"])
         except Exception as exc:  # noqa: BLE001
             logger.error("Failed to process %s: %s", competitor["name"], exc)
+    remove_expired_post_text()
     logger.info("Scheduled job: scrape and process complete.")
 
 

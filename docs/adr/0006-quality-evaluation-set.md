@@ -1,6 +1,6 @@
 # 0006: Measure output quality on labelled real reviews
 
-- **Status:** Proposed
+- **Status:** Accepted. Tools built; no reviews labelled yet, so there is no baseline score
 - **Date:** 2026-12-21
 - **Research:** [2.2](../RESEARCH.md#22-labelled-evaluation-set-with-error-corrected-estimates)
 
@@ -37,3 +37,15 @@ The test suite checks that code runs correctly. Nothing measures whether sentime
 - The current pipeline has a recorded baseline score.
 - Running the evaluation twice on stored outputs gives identical scores.
 - The script refuses to report results from synthetic reviews as real quality.
+
+## Implementation notes
+
+- **What exists:** `scripts/label_reviews.py` makes a spreadsheet and stores the filled-in labels; `scripts/run_eval.py` scores the pipeline, the extractor of [0007](0007-aspect-level-opinions.md), search and Ask. The instructions for labellers are in [`evaluation/GUIDELINES.md`](../../evaluation/GUIDELINES.md).
+- **What is missing needs people:** 200 to 300 labelled reviews, 50 of them by a second person, and 40 to 50 questions. The database available while building this had no real reviews to sample.
+- **Sampling changed.** The decision says to sample across competitors, sources and ratings. The sheet takes the same number of reviews per competitor, at random within each. Forcing quotas by source or rating would bias the corrected shares, which need a plain random sample.
+- **The split follows the review's hash:** 40% tuning, 60% final. Nobody can move a review from one to the other.
+- **Annotators are codes** such as `a1`, because label files go into git. The first code by name is the reference.
+- **Scores:** F1 on aspects, F1 on aspect and polarity together, and the share of reviews whose overall polarity is right. Intervals come from 2,000 resamples of the reviews with a fixed seed, so a saved run always scores the same.
+- **The current pipeline can name only one aspect per review,** so it starts with a handicap on reviews with several opinions. That is the limitation being measured, not an unfair test.
+- **A refusal is an answer without citations.** That is how unanswerable questions are scored; read the printed answers as well.
+- **Corrected shares** (PPI++) need 50 labelled reviews of a competitor. In 200 simulated studies with a biased model, the interval held the true value more than 90% of the time and was over 20% narrower than labels alone.

@@ -48,15 +48,17 @@ def get_embedding_model():
 
 The pipeline embeds each review once per run and passes the vectors to topic training, topic inference and sentiment scoring. The Feature Wish Miner memoises its clustering on the exact phrase list, so repeat requests skip the model entirely and new reviews invalidate the cache automatically.
 
-### 6. Claude API used only for generation, never for retrieval
+### 6. Claude writes and picks queries; it does not process reviews
 
-The LLM is called in five places: M04 (battlecards), M05 (outreach drafts), M07 (churn categorisation), M08 (digest synthesis), M09 (outreach composition). Every other intelligence function — topic clustering, sentiment scoring, entity extraction, urgency scoring — runs entirely local. This keeps the marginal cost of a demo under $0.20 and makes the app functional with `ANTHROPIC_API_KEY` absent for the analytical modules.
+Claude is called for battlecards, outreach and alert drafts, churn categories, digests, topic names, product-page changes and Ask. Every other intelligence function — topic clustering, sentiment scoring, entity extraction, urgency scoring — runs entirely local. This keeps the marginal cost of a demo under $0.20 and makes the app functional with `ANTHROPIC_API_KEY` absent for the analytical modules.
+
+**Ask** sends every review in scope when they fit 50,000 tokens, and the best matches otherwise. Counts come from four fixed queries in `modules/review_counts.py` that Claude may call; it never writes SQL, and figures that come from neither the reviews nor a query are removed from the answer ([ADR 0008](adr/0008-ask-retrieval-modes.md)).
 
 All LLM calls go through `call_claude()` in `utils/llm.py`, which retries rate limits, connection errors and 5xx responses with exponential backoff (3 attempts). Non-retryable errors such as a bad API key fail immediately; a missing key is reported to the UI as a clear 503 message. The model is set in one place (`utils.llm.MODEL`, overridable with `ANTHROPIC_MODEL`).
 
-### 7. JSON-first LLM schema
+### 7. Schema-enforced answers
 
-All Claude calls instruct the model to return a strict JSON object, then each module renders it separately. Raw-Markdown responses from LLMs are brittle to parse. JSON failures trigger a second "repair" call (`utils.llm.parse_json_object`) before raising. Schemas are documented as constants in each module for reference.
+Modules that need data from Claude call `call_structured()` with a pydantic model. The API enforces the schema and the model checks it again. An answer that is cut off, refused or off-schema is never used: a schema failure is retried once, and anything else raises `LLMResponseError`, which the API reports as a 502. A schema guarantees shape, not truth, so decisions 19 and 20 still apply. Details: [ADR 0005](adr/0005-structured-llm-responses.md).
 
 ### 8. Stub battlecards for demo — no API cost at seeding time
 
@@ -94,12 +96,13 @@ Live ingestion falls back to fixture reviews when a scraper is blocked, so every
 ### 13. Exports go where the sales team works
 
 - **Battlecard PDF.** `GET /api/battlecard/export` renders the cached battlecard. With weasyprint (Linux/macOS, or Windows + GTK) the server returns a PDF; otherwise it returns the same branded page as print-ready HTML and the UI opens the browser's print dialog ("Save as PDF"), so the button works on every machine.
-- **CRM sync.** `POST /api/crm/push` creates the selected Prospects in HubSpot (a lead-stage Contact plus a Note with complaint, urgency and suggested angle) or Salesforce (a Lead). Reddit leads have no e-mail, so the post URL — stored in the standard Website field — is the de-duplication key: re-sending a lead never creates a second record. Sample leads are never sent: the push is refused in demo mode, and the server drops any lead whose URL belongs to the built-in fixtures, whatever flag the browser sends.
+- **CRM sync.** `POST /api/crm/push` creates the selected Prospects in HubSpot (a lead-stage Contact plus a Note with complaint, urgency and suggested angle) or Salesforce (a Lead). Leads found in public posts have no e-mail, so the post URL — stored in the standard Website field — is the de-duplication key: re-sending a lead never creates a second record. Sample leads are never sent: the push is refused in demo mode, and the server drops any lead whose URL belongs to the built-in fixtures, whatever flag the browser sends.
 
 ### 14. Market signals beyond reviews
 
 - **Pricing pages.** `scraper_pricing.py` extracts *price points* — a price plus the plan name before it and the unit after it ("Professional: $90 /mo/seat") — and `market_signals.record_pricing_check` stores a new version only when that set changes, with what was added and removed. Comparing price points instead of raw HTML ignores rotating banners and markup churn. A change in the last 14 days raises a `pricing_change` alert ("Professional: $90 /mo/seat → $100 /mo/seat").
 - **Job boards.** `scraper_jobs.py` reads the public JSON behind Greenhouse, Lever, Ashby and Workday career sites (no keys). Roles are classified by function from title and department; product names such as "Sales Cloud" are ignored so a Sales Cloud engineer counts as engineering. A `hiring_signal` alert fires when ≥5 new roles and ≥25 % of new roles are support/success, or ≥3 new engineering roles are about integrations/APIs. Workday lists newest first, so it is read back 30 days only.
+- **Product pages.** `scraper_product_pages.py` keeps the text of a changelog, feed or status page without menus, banners and dates, and `product_changes.py` stores a version only when it changed. Claude reads only the difference, and every excerpt it returns must be on the page. A change that seems to undo a claim on the current battlecard raises `battlecard_stale`; the card itself is never edited. New pages raise no alerts for 14 days ([ADR 0011](adr/0011-product-change-snapshots.md)).
 - **Static first, headless second.** `browser.fetch_html` tries plain HTTP and only renders with Playwright when the static HTML lacks the content (HubSpot's pricing needs it; Salesforce and Pipedrive do not — their headless view is actually emptier).
 
 ### 15. Blocked sources are reported, not worked around
@@ -108,7 +111,7 @@ G2 (DataDome) and Capterra (Cloudflare) serve a challenge page to both plain req
 
 ### 16. Alerts and leads have memory
 
-`check_triggers` recomputes alerts from the data on every scan, which is right for detection but wrong for a workflow: the scheduler used to post the same sentiment drop to Slack every day it lasted. `alert_history` now stores each detection. A detection with the same competitor, type and `dedupe_key` (a headline, a price-change date, "support" vs "integrations" hiring) seen within the last 7 days updates the existing row; anything else is a new alert. The daily job sends only rows never notified — and marks nothing as notified while `SLACK_WEBHOOK_URL` is unset, so configuring Slack later still delivers them. Statuses (new / seen / dismissed) survive re-scans; a dismissed alert comes back only as a new episode after a week without the signal. Prospect leads work the same way, keyed by post URL: a re-scan refreshes urgency and summary but never the stage or note a rep set.
+`check_triggers` recomputes alerts from the data on every scan, which is right for detection but wrong for a workflow: the scheduler used to post the same sentiment drop to Slack every day it lasted. `alert_history` now stores each detection. A detection with the same competitor, type and `dedupe_key` (a headline, a price-change date, "support" vs "integrations" hiring) seen within the last 7 days updates the existing row; anything else is a new alert. The daily job sends only rows never notified — and marks nothing as notified while `SLACK_WEBHOOK_URL` is unset, so configuring Slack later still delivers them. Statuses (new / seen / dismissed) survive re-scans; a dismissed alert comes back only as a new episode after a week without the signal. Leads work the same way, keyed by source and the source's own id: seeing a lead again refreshes its data but never the stage or note a rep set, and every stage change is kept.
 
 ### 17. BERTopic minimum data requirement
 
@@ -128,6 +131,14 @@ Claude classifies and writes prose. Every count, share, trend, sentiment change 
 
 The prompt contains real reviews with their ids. Claude returns an id and an excerpt, and `modules/quotes.py` keeps it only if it is an exact excerpt of that review, for that competitor, ignoring only whitespace and quote-mark style. Otherwise the objection stays without a quote. Every quote shows its source, date, rating and whether it is sample data. Details: [ADR 0001](adr/0001-verified-quotes-only.md).
 
+### 21. Text from outside is marked and cannot trigger anything
+
+Reviews, posts and headlines may contain instructions aimed at the model. `utils/untrusted.outside()` puts them in a tag they cannot close, and `utils/llm.py` adds the rule to ignore instructions inside it. That is an extra layer. The protection is that a call reading such text has no tool that can act, a person sends every message, and code checks each id, category and quote that comes back. Details: [ADR 0009](adr/0009-untrusted-text-boundary.md).
+
+### 22. Assistants read through a token with a fixed route list
+
+`mcp_server/rivalsense_mcp.py` runs on the user's machine and calls the API with a personal access token. The token works only on the routes in `modules/api_tokens.TOKEN_PATHS`; allowing every `GET` would be wrong, because `GET /api/prospects/demo` writes leads. Results are marked as outside text and always say when data is sample data ([ADR 0010](adr/0010-read-only-mcp-server.md)).
+
 ## Known Limitations
 
 | Limitation | Detail |
@@ -138,7 +149,7 @@ The prompt contains real reviews with their ids. Claude returns an id and an exc
 | **Monthly timeline is not mix-adjusted** | Period comparisons hold the source mix fixed; the 18-month curve is a plain monthly average, so a blocked source can move it. |
 | **Reviewers are not customers** | Shares are of reviewers who complained, not of customers or churned accounts. |
 | **BERTopic minimum** | Topic labels show as `insufficient_data` below 100 reviews per competitor. |
-| **Reddit API** | Free tier: 100 req/min, 1,000 posts/query. Sufficient for prototype, not for production monitoring. |
+| **Reddit is off by default** | Its terms are reported to require written approval for commercial use. Set `REDDIT_COMMERCIAL_AGREEMENT=true` only with an agreement ([ADR 0002](adr/0002-replace-reddit-leads.md)). |
 | **SQLite concurrency** | Single writer. Migrate to PostgreSQL via `DATABASE_URL` for multi-user production. |
 | **Exposing the app** | Sign-in is built in, but serve it behind HTTPS (set `COOKIE_SECURE=true`) and create the first admin before opening the port. There is no password-reset email: admins reset passwords in Settings or with `scripts/create_user.py --reset`. |
 | **One client per database** | Competitors, features, users and data live in one SQLite file. Serving several clients means one deployment (or `DATABASE_URL`) per client. |

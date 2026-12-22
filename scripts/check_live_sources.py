@@ -37,6 +37,14 @@ def _pricing(url: str) -> Callable[[], str]:
     return run
 
 
+def _product_page(url: str) -> Callable[[], str]:
+    def run() -> str:
+        from ingestion.scraper_product_pages import fetch_blocks
+
+        return f"{len(fetch_blocks(url))} text blocks"
+    return run
+
+
 def _jobs(careers) -> Callable[[], str]:
     def run() -> str:
         from ingestion.scraper_jobs import fetch_postings
@@ -77,6 +85,8 @@ def checks() -> list[Check]:
         name = c["name"]
         for url in c.get("pricing_urls", []):
             found.append((name, "Pricing page", True, _pricing(url)))
+        for url in c.get("product_pages", []):
+            found.append((name, "Product page", True, _product_page(url)))
         if c.get("careers"):
             found.append((name, "Job board", True, _jobs(c["careers"])))
         if c.get("app_store_id"):

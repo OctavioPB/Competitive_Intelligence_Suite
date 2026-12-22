@@ -1,6 +1,6 @@
 # 0012: Build the switching map only if enough comparisons exist
 
-- **Status:** Proposed. Starts with a count, not with code.
+- **Status:** Proposed. Not built: waits for the count below
 - **Date:** 2026-12-21
 - **Research:** [3.2](../RESEARCH.md#32-head-to-head-and-switching-map)
 
@@ -40,3 +40,7 @@ Reviews sometimes say "we moved from X to Y because…". Collected, these would 
 
 - The count from step 1 is recorded before any interface work.
 - A fixture with known switches produces the right direction for "from X to Y" and "to Y from X".
+
+## Implementation notes
+
+- Not started. The first step is counting comparisons in real reviews, which needs real reviews in the database and the extractor of [0007](0007-aspect-level-opinions.md) adopted.

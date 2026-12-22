@@ -66,3 +66,7 @@ htmlcov/
 
 # ML model artifacts
 data/models/
+
+# Evaluation: sheets hold review text, runs are local results
+evaluation/sheets/
+evaluation/runs/

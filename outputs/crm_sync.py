@@ -303,6 +303,9 @@ def push_leads(
         if is_synthetic(lead):
             result.results.append(LeadResult(username, "skipped", error="Sample data — not sent to the CRM."))
             continue
+        if lead.get("source") == "import":
+            result.results.append(LeadResult(username, "skipped", error="Imported account — already yours."))
+            continue
         if not post_url:
             result.results.append(LeadResult(username, "failed", error="Lead has no post URL."))
             continue

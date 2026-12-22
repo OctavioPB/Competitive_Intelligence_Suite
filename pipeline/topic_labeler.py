@@ -13,8 +13,10 @@ import logging
 import re
 
 import pandas as pd
+from pydantic import BaseModel, Field
 
 from database.db import executemany, query_df
+from utils.untrusted import outside
 
 logger = logging.getLogger(__name__)
 
@@ -40,16 +42,24 @@ Rules:
 - Name the theme or complaint ("Per-Seat Pricing", "Mobile App Crashes", \
 "Slow Support Response"), not the sentiment and not the competitor's name
 - Every name must be distinct
-- Return ONLY a JSON object mapping each cluster id (as a string) to its name — \
-no markdown fences, no explanation
 """
+
+
+class _TopicName(BaseModel):
+    cluster: int = Field(description="Cluster id")
+    name: str
+
+
+class TopicNames(BaseModel):
+    names: list[_TopicName]
+
 
 _USER_PROMPT_TEMPLATE = """\
 Competitor: {competitor}
 
 {clusters}
 
-Return the JSON object now.
+Name every cluster now.
 """
 
 _SELECT_CLUSTERED_SQL = """
@@ -182,36 +192,27 @@ def _llm_labels(
     samples: dict[int, list[str]],
 ) -> dict[int, str]:
     """Ask Claude for cluster names. Raises on any API or parsing failure."""
-    from utils.llm import REPAIR_SYSTEM_PROMPT, call_claude, parse_json_object
+    from utils.llm import call_structured
 
     blocks = []
     for cluster_id in sorted(keywords):
         quotes = "\n".join(
-            f'    - "{s[:_SAMPLE_CHARS].strip()}"' for s in samples.get(cluster_id, [])
+            f"    - {outside(s[:_SAMPLE_CHARS].strip(), 'review')}" for s in samples.get(cluster_id, [])
         )
         blocks.append(
             f"Cluster {cluster_id}\n"
-            f"  keywords: {', '.join(keywords[cluster_id]) or '(none)'}\n"
+            f"  keywords: {outside(', '.join(keywords[cluster_id]) or '(none)', 'keywords')}\n"
             f"  sample reviews:\n{quotes}"
         )
 
     prompt = _USER_PROMPT_TEMPLATE.format(competitor=competitor, clusters="\n\n".join(blocks))
-    raw = call_claude(_SYSTEM_PROMPT, prompt, max_tokens=600, label="Topic labels")
-    data = parse_json_object(
-        raw,
-        context="topic labels",
-        repair=lambda text: call_claude(REPAIR_SYSTEM_PROMPT, text, max_tokens=600),
-    )
+    draft = call_structured(_SYSTEM_PROMPT, prompt, TopicNames, max_tokens=600, label="Topic labels")
 
     labels: dict[int, str] = {}
-    for key, value in data.items():
-        try:
-            cluster_id = int(key)
-        except (TypeError, ValueError):
-            continue
-        name = " ".join(str(value).split())[:_MAX_LABEL_CHARS]
-        if cluster_id in keywords and name:
-            labels[cluster_id] = name
+    for item in draft.names:
+        name = " ".join(item.name.split())[:_MAX_LABEL_CHARS]
+        if item.cluster in keywords and name:
+            labels[item.cluster] = name
     return labels
 
 

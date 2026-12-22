@@ -157,7 +157,7 @@ def battlecards(monkeypatch, tmp_path):
             ],
             "recommended_pitch": "73% of their customers want out. Renewals keep getting pricier.",
         }
-        monkeypatch.setattr(bg, "_call_claude", lambda system, user: json.dumps(draft))
+        monkeypatch.setattr(bg, "_call_claude", lambda system, user: draft)
         return bg.generate_battlecard("Salesforce")
 
     return generate
@@ -228,7 +228,7 @@ class TestChurn:
         monkeypatch.setattr(churn, "_CACHE_DIR", tmp_path)
 
         def run(draft):
-            monkeypatch.setattr(churn, "_call_claude", lambda system, user: json.dumps(draft))
+            monkeypatch.setattr(churn, "_call_claude", lambda system, user: draft)
             return churn.analyse_competitor("Salesforce")
 
         return run
@@ -300,7 +300,7 @@ def test_digest_figures_come_from_the_data(monkeypatch) -> None:
         ],
         "top_lead": "A lead nobody found",
     }
-    monkeypatch.setattr(dg, "_call_claude", lambda system, user: json.dumps(draft))
+    monkeypatch.setattr(dg, "_call_claude", lambda system, user: draft)
     digest = dg.generate_digest(["Salesforce", "HubSpot"])
 
     salesforce, hubspot = digest["per_competitor"]

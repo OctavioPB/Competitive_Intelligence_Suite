@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAppStore } from '../stores/appStore'
 import { api } from '../services/api'
-import type { Battlecard } from '../services/api'
+import type { Battlecard, BattlecardUsage } from '../services/api'
 import Eyebrow from '../components/Eyebrow'
 import Spinner from '../components/Spinner'
 import Toast from '../components/Toast'
@@ -47,6 +47,12 @@ export default function BattlecardPage() {
   const [loading, setLoading] = useState(false)
   const { toast, showToast } = useToast()
   const [exporting, setExporting] = useState(false)
+
+  const [usage, setUsage] = useState<BattlecardUsage | null>(null)
+  useEffect(() => { api.battlecard.usage().then(setUsage).catch(() => {/* optional */}) }, [])
+  useEffect(() => {
+    if (card && usage?.enabled) api.battlecard.viewed(card.competitor, card.generated_at).catch(() => {/* optional */})
+  }, [card, usage?.enabled])
 
   function handleGenerate() {
     setLoading(true)
@@ -190,6 +196,7 @@ export default function BattlecardPage() {
                 }}
               >
                 Generated: {card.generated_at}
+                {usage?.enabled && ' · Your organisation records which battlecards are opened, by whom and when, to learn whether they help. Only totals are shown.'}
               </div>
 
               {/* Pitch */}

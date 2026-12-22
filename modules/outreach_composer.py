@@ -3,7 +3,10 @@
 import logging
 from datetime import datetime, timezone
 
-from utils.llm import REPAIR_SYSTEM_PROMPT, call_claude, parse_json_object
+from pydantic import BaseModel, Field
+
+from utils.llm import call_structured
+from utils.untrusted import outside
 
 logger = logging.getLogger(__name__)
 
@@ -15,24 +18,6 @@ a competitor and relevant competitive intelligence about that competitor's weakn
 Write three outreach variants that feel personal, specific, and evidence-backed — not \
 generic or salesy.
 
-Return ONLY valid JSON. No markdown fences. No preamble. Schema:
-
-{
-  "competitor": "<name>",
-  "username": "<prospect username or label>",
-  "generated_at": "<ISO 8601 UTC>",
-  "email": {
-    "subject": "<email subject line — specific and curiosity-driven, max 60 chars>",
-    "body": "<full email body — 3-4 short paragraphs, ends with a soft CTA>"
-  },
-  "linkedin_dm": "<LinkedIn DM — max 280 characters, personal, references their specific complaint>",
-  "call_bullets": [
-    "<opening hook — reference their exact complaint>",
-    "<bridge to your product's strength against this competitor weakness>",
-    "<soft close — propose a 15-minute call, no pressure>"
-  ]
-}
-
 Rules:
 - Reference the prospect's actual complaint language — do not use generic phrases
 - Ground every claim in the competitive intelligence provided
@@ -43,11 +28,26 @@ Rules:
 - Close with a question, not a statement
 """
 
+
+class _Email(BaseModel):
+    subject: str = Field(description="Specific and curiosity-driven, max 60 characters")
+    body: str = Field(description="3-4 short paragraphs, ends with a soft call to action")
+
+
+class OutreachDraft(BaseModel):
+    email: _Email
+    linkedin_dm: str = Field(description="Max 280 characters, personal, references their specific complaint")
+    call_bullets: list[str] = Field(description=(
+        "3 bullets: an opening hook on their exact complaint, a bridge to our strength against this "
+        "competitor weakness, a soft close proposing a 15-minute call"
+    ))
+
+
 _USER_PROMPT_TEMPLATE = """\
 PROSPECT INFORMATION:
   Username / name: {username}
   Competitor they are leaving: {competitor}
-  Their complaint: "{complaint}"
+  Their complaint: {complaint}
 
 COMPETITIVE INTELLIGENCE ABOUT {competitor}:
   Top pain points:
@@ -92,23 +92,8 @@ def _get_pitch(competitor: str) -> str:
     return "(no cached battlecard — use the competitor's top pain points to frame your pitch)"
 
 
-def _call_claude(system: str, user: str) -> str:
-    return call_claude(system, user, max_tokens=1024, label="Outreach")
-
-
-def _parse_bundle(raw: str, competitor: str, username: str) -> dict:
-    data = parse_json_object(
-        raw,
-        context="outreach",
-        repair=lambda text: _call_claude(REPAIR_SYSTEM_PROMPT, text),
-    )
-    data.setdefault("competitor", competitor)
-    data.setdefault("username",   username)
-    data.setdefault("generated_at", datetime.now(timezone.utc).isoformat())
-    data.setdefault("email", {"subject": "", "body": ""})
-    data.setdefault("linkedin_dm", "")
-    data.setdefault("call_bullets", [])
-    return data
+def _call_claude(system: str, user: str) -> dict:
+    return call_structured(system, user, OutreachDraft, max_tokens=1024, label="Outreach").model_dump()
 
 
 # ── Public API ────────────────────────────────────────────────────────────────
@@ -130,13 +115,17 @@ def compose_outreach(competitor: str, complaint: str, username: str = "Prospect"
     pitch      = _get_pitch(competitor)
 
     user_prompt = _USER_PROMPT_TEMPLATE.format(
-        username=username,
+        username=outside(username, "username"),
         competitor=competitor,
-        complaint=complaint[:400],
+        complaint=outside(complaint[:400], "post"),
         pain_lines=pain_lines,
         pitch=pitch,
     )
 
     logger.info("[%s] Composing outreach for %s ...", competitor, username)
-    raw = _call_claude(_SYSTEM_PROMPT, user_prompt)
-    return _parse_bundle(raw, competitor, username)
+    return {
+        "competitor": competitor,
+        "username": username,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        **_call_claude(_SYSTEM_PROMPT, user_prompt),
+    }

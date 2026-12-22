@@ -14,8 +14,10 @@ from modules.evidence_stats import (
     spike_pvalue,
 )
 from modules.market_signals import hiring_signal_items, latest_pricing_change
+from modules.product_changes import product_change_items, stale_claim_items
 from modules.review_population import compare_periods
 from utils.llm import call_claude
+from utils.untrusted import outside
 
 logger = logging.getLogger(__name__)
 
@@ -80,7 +82,21 @@ _OUTREACH_TEMPLATES: dict[str, str] = {
         "handle it today, without the wait.\n\n"
         "Open to a quick call?\n\nBest,"
     ),
+    "product_change": (
+        "Hi [Name],\n\n"
+        "{competitor} recently changed its product. If you are checking how that affects your "
+        "team, I'd be happy to walk through how the two compare today.\n\n"
+        "Worth 15 minutes?\n\nBest,"
+    ),
+    # Not outreach: this one is for our own team.
+    "battlecard_stale": (
+        "Internal: a claim on our {competitor} battlecard may be out of date. Check the page "
+        "in the evidence and regenerate or correct the card before using that claim."
+    ),
 }
+
+# Alerts about our own material. There is nobody to write to.
+INTERNAL_ALERTS = frozenset({"battlecard_stale"})
 
 ALERT_LABELS: dict[str, str] = {
     "sentiment_drop": "[Sentiment Drop]",
@@ -88,6 +104,8 @@ ALERT_LABELS: dict[str, str] = {
     "review_spike": "[Review Spike]",
     "pricing_change": "[Pricing Change]",
     "hiring_signal": "[Hiring Signal]",
+    "product_change": "[Product Change]",
+    "battlecard_stale": "[Battlecard May Be Stale]",
 }
 
 
@@ -182,6 +200,20 @@ def _check_hiring(competitor: str) -> list[Alert]:
     ]
 
 
+def _check_product_change(competitor: str) -> list[Alert]:
+    return [
+        Alert(trigger_type="product_change", competitor=competitor, evidence_summary=evidence, dedupe_key=key)
+        for key, evidence in product_change_items(competitor)
+    ]
+
+
+def _check_stale_battlecard(competitor: str) -> list[Alert]:
+    return [
+        Alert(trigger_type="battlecard_stale", competitor=competitor, evidence_summary=evidence, dedupe_key=key)
+        for key, evidence in stale_claim_items(competitor)
+    ]
+
+
 def _build_slack_payload(alert: Alert) -> dict:
     alert_label = ALERT_LABELS.get(alert.trigger_type, "[Alert]")
     ts = alert.timestamp.strftime("%Y-%m-%d %H:%M UTC")
@@ -213,7 +245,7 @@ def _build_slack_payload(alert: Alert) -> dict:
                 "type": "section",
                 "text": {
                     "type": "mrkdwn",
-                    "text": f"*Suggested outreach:*\n{alert.outreach_draft or '_Not yet generated._'}",
+                    "text": f"*{'Next step' if alert.trigger_type in INTERNAL_ALERTS else 'Suggested outreach'}:*\n{alert.outreach_draft or '_Not yet generated._'}",
                 },
             },
         ]
@@ -232,6 +264,8 @@ def check_triggers(competitor_list: list[str]) -> list[Alert]:
     Signal 3: More reviews in the last 7 days than the 30 before make plausible.
     Signal 4: Pricing page changed in the last 14 days.
     Signal 5: Hiring wave in support, or a push on integration engineering.
+    Signal 6: Meaningful change on a watched product page in the last 14 days.
+    Signal 7: Such a change seems to undo a claim on the current battlecard.
 
     Uses the latest stored date per competitor as the anchor so fixture data works correctly.
 
@@ -244,7 +278,7 @@ def check_triggers(competitor_list: list[str]) -> list[Alert]:
     alerts: list[Alert] = []
     checkers = (
         _check_sentiment_drop, _check_negative_news, _check_review_spike,
-        _check_pricing_change, _check_hiring,
+        _check_pricing_change, _check_hiring, _check_product_change, _check_stale_battlecard,
     )
 
     for competitor in competitor_list:
@@ -273,7 +307,7 @@ def _call_claude_outreach(alert: Alert) -> str:
         f"for this situation:\n\n"
         f"Competitor: {alert.competitor}\n"
         f"Signal type: {alert.trigger_type}\n"
-        f"Evidence: {alert.evidence_summary}\n\n"
+        f"Evidence: {outside(alert.evidence_summary, 'evidence')}\n\n"
         f"Be empathetic, reference the specific situation, and include a soft call to action. "
         f"Return only the email body — no subject line, no greeting salutation."
     )
@@ -291,7 +325,7 @@ def generate_outreach(alert: Alert, llm: bool = True) -> str:
     Returns:
         Outreach message string.
     """
-    if llm:
+    if llm and alert.trigger_type not in INTERNAL_ALERTS:
         try:
             return _call_claude_outreach(alert)
         except Exception as exc:  # noqa: BLE001

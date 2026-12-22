@@ -1,6 +1,6 @@
 # 0008: Ask picks SQL, whole-corpus or hybrid search
 
-- **Status:** Proposed
+- **Status:** Accepted. Hybrid search is built but not the default until the evaluation supports it
 - **Date:** 2026-12-21
 - **Research:** [2.4](../RESEARCH.md#24-ask-rivalsense)
 
@@ -43,3 +43,17 @@ Ask finds the 8 reviews closest in meaning to the question. It can miss exact te
 - Hybrid search finds more of the expected reviews than today's search on the question set. If not, keep today's search.
 - Counting answers match SQL exactly.
 - Unanswerable questions get a refusal, not a guess.
+
+## Implementation notes
+
+- **Claude chooses the method,** not a separate classifier. Every question gets the reviews and the four counting tools; the prompt says never to count from the sources.
+- **Whole-corpus is on now.** It contains every review, so it cannot find fewer than search does. The demo corpus is about 32,000 tokens by our estimate (3.5 characters per token), or roughly $0.10 for the first question. The reviews come first in the prompt and are cached, so follow-up questions within minutes cost much less.
+- **Hybrid search waits for evidence,** as the acceptance rule requires. Meaning-only search stays the default; set `ASK_RANKING=hybrid` to try the other. `scripts/run_eval.py` compares them ([0006](0006-quality-evaluation-set.md)).
+- **Keyword search replaced the hand-written score** when no embedding model is installed.
+- **The keyword index stays in step through triggers.** `INSERT OR REPLACE` on `processed_reviews` would skip one of them, so it must not be used there.
+- **`count_reviews` can count a word or phrase,** such as SSO, through the same index. It matches whole words and their inflected forms, not parts of words. The phrase is quoted, so it cannot carry query syntax.
+- **Limits:** at most three rounds of queries and six queries per question. Bad arguments go back to Claude as an error it can correct.
+- **The answer is checked by code.** Sentences with a percentage or a review count that is in neither the sources nor the query results are removed. Quotation marks around a passage that is in no source are removed too.
+- **Citations stay as `[n]` markers.** Whether the API's citations feature works together with tools could not be confirmed without an API key.
+- **The weak-match cut-off is 0 for now** (`MIN_SIMILARITY`). It needs the unanswerable questions from the evaluation.
+- **Untested against real Claude.** `scripts/check_claude.py` now includes a counting question.

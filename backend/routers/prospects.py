@@ -1,21 +1,28 @@
 """Prospects router — hot prospect finder."""
 
 import logging
+import os
 import sqlite3
 from datetime import datetime, timedelta
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from backend.auth_deps import current_user
 from backend.deps import json_safe
 from config import SUBREDDITS
 from modules.settings_store import competitor_names
-from modules.hot_prospect_finder import enrich_lead, scan_reddit, score_urgency
-from modules.prospect_pipeline import UnknownLeadError, get_pipeline, set_stage, upsert_leads
+from modules.hot_prospect_finder import angle_for, enrich_lead, scan_reddit, score_urgency
+from modules.lead_sources import ImportFormatError, SourceUnavailableError, parse_accounts, reddit_status
+from modules.prospect_pipeline import UnknownLeadError, get_pipeline, remove_expired_post_text, set_stage, upsert_leads
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["prospects"])
+
+
+def _demo_mode() -> bool:
+    return os.getenv("DEMO_MODE", "false").lower() == "true"
 
 
 def _lead_to_dict(lead: dict) -> dict:
@@ -25,6 +32,7 @@ def _lead_to_dict(lead: dict) -> dict:
         company_signals = []
 
     return {
+        "source": str(lead.get("source") or "reddit"),
         "username": str(lead.get("username", "")),
         "post_url": str(lead.get("post_url", "")),
         "created_at": str(lead.get("created_at", "")),
@@ -37,7 +45,7 @@ def _lead_to_dict(lead: dict) -> dict:
     }
 
 
-# Deterministic sample leads for demo mode and for when Reddit is not configured.
+# Deterministic sample leads for demo mode.
 _FIXTURE_BASE = datetime(2025, 12, 25)
 _FIXTURE_POSTS: list[dict] = [
     {
@@ -157,7 +165,7 @@ def _with_stages(leads: list[dict]) -> list[dict]:
         return upsert_leads(leads)
     except sqlite3.Error as exc:
         logger.warning("Could not store leads in the pipeline: %s", exc)
-        return [{**lead, "status": None, "note": None} for lead in leads]
+        return [{**lead, "id": None, "status": None, "note": None} for lead in leads]
 
 
 @router.get("/prospects/demo")
@@ -166,20 +174,51 @@ def get_demo_prospects():
     return _with_stages(_fixture_leads())
 
 
+@router.get("/prospects/sources")
+def sources():
+    """Which sources can be read, and why not."""
+    if _demo_mode():
+        return {"reddit": {"available": True, "reason": "Demo mode returns sample leads."}}
+    return {"reddit": reddit_status()}
+
+
 @router.post("/prospects/scan")
 def scan_prospects():
     """Scan Reddit for live switching-intent posts and enrich them."""
+    if _demo_mode():
+        return _with_stages(_fixture_leads())
     try:
         raw_df = scan_reddit(competitor_names(), SUBREDDITS[:3])
-        if raw_df.empty:
-            return []
+    except SourceUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    remove_expired_post_text()
+    if raw_df.empty:
+        return []
 
-        # The same thread can match several subreddit/competitor searches.
-        raw_df = raw_df.drop_duplicates(subset=["post_id", "competitor_name"])
-        return _with_stages(_rank(raw_df.to_dict(orient="records"), limit=20))
-    except RuntimeError:
-        # Reddit credentials not configured — return fixture data
-        return _with_stages(_fixture_leads())
+    # The same thread can match several subreddit/competitor searches.
+    raw_df = raw_df.drop_duplicates(subset=["post_id", "competitor_name"])
+    return _with_stages(_rank(raw_df.to_dict(orient="records"), limit=20))
+
+
+class ImportRequest(BaseModel):
+    csv: str = Field(min_length=1, max_length=2_000_000)
+
+
+@router.post("/prospects/import")
+def import_accounts(body: ImportRequest, request: Request):
+    """Add open opportunities from a CSV. Importing again updates them and keeps stages and notes."""
+    if _demo_mode():
+        raise HTTPException(status_code=409, detail="Demo mode holds sample data only. Import accounts in live mode.")
+    try:
+        leads, rejected = parse_accounts(body.csv)
+    except ImportFormatError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    angles = {name: angle_for(name) for name in {lead["competitor_name"] for lead in leads}}
+    user = current_user(request) or {}
+    stored = upsert_leads(
+        [{**lead, "suggested_angle": angles[lead["competitor_name"]]} for lead in leads], user=user.get("email"),
+    )
+    return {"imported": len(stored), "rejected": rejected}
 
 
 @router.get("/prospects/pipeline")
@@ -189,15 +228,16 @@ def pipeline(include_dismissed: bool = False):
 
 
 class StageRequest(BaseModel):
-    post_url: str = Field(max_length=500)
+    id: int
     status: Literal["new", "contacted", "replied", "opportunity", "dismissed"]
     note: str | None = Field(None, max_length=2000)
 
 
 @router.post("/prospects/stage")
-def update_stage(body: StageRequest):
+def update_stage(body: StageRequest, request: Request):
     """Move a lead to another pipeline stage (and optionally set its note)."""
     try:
-        return set_stage(body.post_url, body.status, body.note)
+        user = current_user(request) or {}
+        return set_stage(body.id, body.status, body.note, user=user.get("email"))
     except UnknownLeadError as exc:
-        raise HTTPException(status_code=404, detail="That lead is not in the pipeline yet — scan first.") from exc
+        raise HTTPException(status_code=404, detail="That lead is not in the pipeline.") from exc
