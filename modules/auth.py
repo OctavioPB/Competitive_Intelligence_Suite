@@ -146,8 +146,9 @@ def update_user(user_id: int, *, role: str | None = None, password: str | None =
         if password is not None:
             _validate(row["email"], row["name"], password, row["role"])
             conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (hash_password(password), user_id))
-            # A new password signs the account out everywhere.
+            # A new password signs the account out everywhere, tokens included.
             conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
+            conn.execute("DELETE FROM api_tokens WHERE user_id = ?", (user_id,))
         row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
     return _public(row)
 
@@ -160,6 +161,7 @@ def delete_user(user_id: int) -> None:
         if row["role"] == "admin" and _admin_count(conn) == 1:
             raise UserError("Keep at least one admin")
         conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM api_tokens WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
 
 

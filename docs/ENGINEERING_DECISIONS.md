@@ -133,6 +133,10 @@ The prompt contains real reviews with their ids. Claude returns an id and an exc
 
 Reviews, posts and headlines may contain instructions aimed at the model. `utils/untrusted.outside()` puts them in a tag they cannot close, and `utils/llm.py` adds the rule to ignore instructions inside it. That is an extra layer. The protection is that a call reading such text has no tool that can act, a person sends every message, and code checks each id, category and quote that comes back. Details: [ADR 0009](adr/0009-untrusted-text-boundary.md).
 
+### 22. Assistants read through a token with a fixed route list
+
+`mcp_server/rivalsense_mcp.py` runs on the user's machine and calls the API with a personal access token. The token works only on the routes in `modules/api_tokens.TOKEN_PATHS`; allowing every `GET` would be wrong, because `GET /api/prospects/demo` writes leads. Results are marked as outside text and always say when data is sample data ([ADR 0010](adr/0010-read-only-mcp-server.md)).
+
 ## Known Limitations
 
 | Limitation | Detail |

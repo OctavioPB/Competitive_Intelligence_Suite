@@ -283,6 +283,15 @@ export interface HiringOverview {
   category_labels:   Record<RoleCategory, string>
 }
 
+export interface AccessToken {
+  id:         number
+  name:       string
+  created_at: string
+  expires_at: string
+  last_used:  string | null
+  expired:    boolean
+}
+
 export interface PageChange {
   kind:    string
   aspect:  string
@@ -625,6 +634,10 @@ export const api = {
     updateUser: (id: number, body: { role?: Role; password?: string }) =>
       request<User>(`/auth/users/${id}`, json('PATCH', body)),
     deleteUser: (id: number) => request<{ ok: boolean }>(`/auth/users/${id}`, json('DELETE')),
+    tokens: () => request<AccessToken[]>('/auth/tokens'),
+    createToken: (name: string, days: number) =>
+      request<AccessToken & { token: string }>('/auth/tokens', json('POST', { name, days })),
+    revokeToken: (id: number) => request<{ ok: boolean }>(`/auth/tokens/${id}`, json('DELETE')),
   },
 
   settings: {

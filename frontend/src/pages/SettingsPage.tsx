@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { api } from '../services/api'
-import type { CompetitorSettings, Role, SettingsData, User } from '../services/api'
+import type { AccessToken, CompetitorSettings, Role, SettingsData, User } from '../services/api'
 import Eyebrow from '../components/Eyebrow'
 import Spinner from '../components/Spinner'
 import Toast from '../components/Toast'
@@ -116,6 +116,69 @@ function CompetitorForm({ initial, original, onSaved, onCancel, onError }: {
         <button type="button" style={btnGhost} onClick={onCancel}>Cancel</button>
       </div>
     </form>
+  )
+}
+
+function TokensSection({ onError }: { onError: (m: string) => void }) {
+  const [tokens, setTokens] = useState<AccessToken[] | null>(null)
+  const [name, setName] = useState('')
+  const [days, setDays] = useState(90)
+  const [created, setCreated] = useState<string | null>(null)
+  const load = useCallback(() => api.auth.tokens().then(setTokens).catch((e) => onError(errorMessage(e, 'Could not load access tokens.'))), [onError])
+  useEffect(() => { load() }, [load])
+
+  function add(e: FormEvent) {
+    e.preventDefault()
+    api.auth.createToken(name, days).then((t) => { setCreated(t.token); setName(''); load() })
+      .catch((err) => onError(errorMessage(err, 'Could not create the token.')))
+  }
+  function revoke(t: AccessToken) {
+    if (!window.confirm(`Revoke "${t.name}"? Anything using it stops working now.`)) return
+    api.auth.revokeToken(t.id).then(load).catch((err) => onError(errorMessage(err, 'Could not revoke the token.')))
+  }
+
+  const text = { fontFamily: 'var(--fb)', fontSize: 13, color: 'var(--dark)' } as const
+  return (
+    <section>
+      <Eyebrow>AI assistants</Eyebrow>
+      <h2 style={{ fontFamily: 'var(--fd)', fontSize: 22, fontWeight: 300, color: 'var(--dark)', margin: '0 0 6px' }}>Access tokens</h2>
+      <p style={{ ...text, color: 'var(--mid)', maxWidth: 680, margin: '0 0 16px', lineHeight: 1.6 }}>
+        A token lets an AI assistant on your computer read battlecards, pain points, reviews, changes and alerts
+        as you. It cannot change anything. Once the assistant has read something, RivalSense no longer
+        controls where it goes. Setup steps are in docs/SETUP.md.
+      </p>
+      {created && (
+        <div style={{ ...card, padding: '14px 18px', marginBottom: 16, borderLeft: '3px solid var(--gold)' }}>
+          <div style={{ ...text, marginBottom: 6 }}>Copy this token now. It is not shown again.</div>
+          <code style={{ ...text, wordBreak: 'break-all', userSelect: 'all' }}>{created}</code>
+          <div style={{ marginTop: 10 }}><button type="button" style={btnGhost} onClick={() => setCreated(null)}>Done</button></div>
+        </div>
+      )}
+      {tokens && tokens.length > 0 && (
+        <div style={{ ...card, marginBottom: 16 }}>
+          {tokens.map((t, i) => (
+            <div key={t.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '12px 18px', borderTop: i ? '1px solid var(--primary-10)' : 'none' }}>
+              <div>
+                <div style={{ ...text, fontWeight: 600 }}>{t.name}</div>
+                <div style={{ ...text, fontSize: 12, color: 'var(--mid)' }}>
+                  {t.expired ? 'Expired' : 'Expires'} {t.expires_at.slice(0, 10)} · {t.last_used ? `last used ${t.last_used}` : 'never used'}
+                </div>
+              </div>
+              <button type="button" style={{ ...btnGhost, color: 'var(--status-red)' }} onClick={() => revoke(t)}>Revoke</button>
+            </div>
+          ))}
+        </div>
+      )}
+      <form onSubmit={add} style={{ ...card, padding: '18px 22px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12, alignItems: 'end' }}>
+        <label style={labelStyle}>Name<input style={inputStyle} value={name} onChange={(e) => setName(e.target.value)} placeholder="Claude on my laptop" required maxLength={60} /></label>
+        <label style={labelStyle}>Lifetime
+          <select style={inputStyle} value={days} onChange={(e) => setDays(Number(e.target.value))}>
+            <option value={30}>30 days</option><option value={90}>90 days</option><option value={365}>1 year</option>
+          </select>
+        </label>
+        <button type="submit" style={btnNavy}>Create token</button>
+      </form>
+    </section>
   )
 }
 
@@ -293,6 +356,8 @@ export default function SettingsPage({ user }: { user: User | null }) {
                   {isAdmin && <div><button style={btnNavy} onClick={saveFeatures}>Save features</button></div>}
                 </div>
               </section>
+
+              {user && user.id !== 0 && <TokensSection onError={onError} />}
 
               {isAdmin && user && user.id !== 0 && <UsersSection me={user} onError={onError} onDone={onDone} />}
               {isAdmin && user?.id === 0 && (

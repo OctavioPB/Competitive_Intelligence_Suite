@@ -205,6 +205,17 @@ CREATE TABLE IF NOT EXISTS sessions (
 
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 
+-- Personal access tokens for the MCP server; only the SHA-256 is stored.
+CREATE TABLE IF NOT EXISTS api_tokens (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name       TEXT    NOT NULL,
+    token_hash TEXT    NOT NULL UNIQUE,
+    created_at TEXT    NOT NULL,
+    expires_at TEXT    NOT NULL,
+    last_used  TEXT
+);
+
 -- Win/loss: why each deal against a competitor was won or lost.
 CREATE TABLE IF NOT EXISTS deals (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,

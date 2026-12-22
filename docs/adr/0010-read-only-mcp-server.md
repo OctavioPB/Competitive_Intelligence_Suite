@@ -1,6 +1,6 @@
 # 0010: Offer a read-only MCP server over the existing API
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-21
 - **Research:** [3.1](../RESEARCH.md#31-mcp-server)
 
@@ -36,3 +36,15 @@ Reps increasingly work inside AI assistants, and Klue and Crayon already connect
 - Tests confirm that a token is refused on every route outside the list, including new ones.
 - Revoked and expired tokens stop working immediately.
 - No tool returns an unverified quote ([0001](0001-verified-quotes-only.md)).
+
+## Implementation notes
+
+- **One file for the user.** `mcp_server/rivalsense_mcp.py` needs only the `mcp` package, which is not a backend dependency. It uses the 2.x Python SDK, and was tested over stdio with a real MCP client against a copy of the demo database.
+- **Allowed routes** are listed once, in `modules/api_tokens.py`. A test walks every route the app serves and expects 403 outside the list, so a new route is refused until someone adds it on purpose.
+- **A request with a bearer token is judged only by the token.** A session cookie sent along with it does not widen what it can do.
+- **Search writes nothing.** The Ask page builds missing embeddings when it searches. `GET /api/reviews/search` does not; reviews the pipeline has not embedded yet are found by keyword only, or not at all.
+- **Token life:** 30, 90 (default) or 365 days, at most 10 per user. A password change or account removal deletes the user's tokens.
+- **Throttling differs from sign-in.** After five bad tokens from an address, further bad ones get 429. Valid tokens keep working, and password sign-in counts separately. A token is 256 random bits, so guessing is not the risk; an old token in a forgotten assistant locking out a whole office would be.
+- **The server refuses plain `http://`** except on the same machine, and does not follow redirects, so the token cannot leave unencrypted or reach another host.
+- **Outreach drafts are left out** of `list_alerts`. They are generated text, not evidence.
+- **Opening a card through an assistant is not logged** by the usage log of [0013](0013-measure-win-loss-impact.md). Count it separately if that experiment is run.

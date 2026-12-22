@@ -131,11 +131,17 @@ def _keyword_scores(question: str, rows: list[dict[str, Any]]) -> list[float]:
     return scores
 
 
-def search(question: str, competitor: str | None = None, k: int = TOP_K) -> tuple[list[dict[str, Any]], str]:
-    """Top-k reviews for the question. Returns (sources, "semantic" | "keyword")."""
+def search(
+    question: str, competitor: str | None = None, k: int = TOP_K, *, build_index: bool = True,
+) -> tuple[list[dict[str, Any]], str]:
+    """Top-k reviews for the question. Returns (sources, "semantic" | "keyword").
+
+    ``build_index=False`` writes nothing: reviews not embedded yet are left out.
+    """
     method = "semantic"
     try:
-        ensure_index()
+        if build_index:
+            ensure_index()
         rows = _rows(competitor)
         indexed = [r for r in rows if r["vector"] is not None]
         if not indexed:

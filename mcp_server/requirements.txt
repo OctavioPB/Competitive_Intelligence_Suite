@@ -1,0 +1,2 @@
+# Installed on the user's machine, apart from the backend (see docs/SETUP.md).
+mcp>=2.4.0,<3.0.0

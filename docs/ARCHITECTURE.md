@@ -78,6 +78,7 @@ rivalsense/
 │   ├── change_tracker.py          # What changed: review windows, battlecard + digest diffs
 │   ├── competitor_compare.py      # All competitors side by side
 │   ├── settings_store.py          # Competitors + own features in the DB (seeded from config.py)
+│   ├── api_tokens.py              # Personal access tokens and the routes they may read
 │   ├── auth.py                    # Users, scrypt passwords, sessions, login throttling
 │   ├── winloss.py                 # Deals and the deal-reason vs review-complaint cross-check
 │   ├── ask.py                     # Review embeddings index, retrieval and cited answers
@@ -121,6 +122,9 @@ rivalsense/
 ├── scheduler/
 │   └── jobs.py                # APScheduler: daily scrape, market signals, alert check (new alerts only), weekly digest
 │
+├── mcp_server/
+│   └── rivalsense_mcp.py      # Read-only MCP server; runs on the user's machine
+│
 ├── scripts/
 │   ├── seed_demo_db.py        # Generates rivalsense_demo.db
 │   ├── create_user.py         # Create an account / reset a password from the server
@@ -135,7 +139,7 @@ rivalsense/
 ├── database/
 │   ├── schema.sql             # reviews, processed_reviews, digests, pricing_snapshots, page_snapshots,
 │   │                          # job_postings, alert_history, prospect_leads, lead_stage_history, competitors, own_features,
-│   │                          # users, sessions, deals, battlecard_usage, review_embeddings
+│   │                          # users, sessions, api_tokens, deals, battlecard_usage, review_embeddings
 │   └── db.py                  # SQLite helpers (query_df, query_rows, execute, executemany)
 │
 └── tests/
@@ -146,6 +150,7 @@ rivalsense/
     ├── test_platform.py        # 28 tests (auth, settings, win/loss, Ask RivalSense)
     ├── test_pipeline.py        # 21 tests
     ├── test_leads.py           # 17 tests (sources, CSV import, retention, stage history)
+    ├── test_mcp.py            # 9 tests (access tokens, allowed routes, MCP tools)
     ├── test_product_changes.py # 13 tests (page snapshots, classification, stale battlecards)
     ├── test_winloss.py         # 9 tests (reason source, win-rate range, battlecard usage)
     ├── test_llm.py             # 23 tests (unusable answers, schemas, outside text)

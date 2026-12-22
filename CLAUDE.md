@@ -58,5 +58,7 @@ built by `scripts/seed_demo_db.py`; databases are git-ignored.
 - **Auth:** every `/api` route needs a session (middleware in `backend/main.py`);
   admin-only routes use `Depends(require_admin)`. Tests run with `AUTH_DISABLED=true`
   unless they set it to false (see `tests/test_platform.py`).
+- **Access tokens** work only on the routes in `modules/api_tokens.TOKEN_PATHS`. Add one only if it writes
+  nothing and calls no outside service.
 - **Frontend:** colours come from CSS tokens in `styles/tokens.css` (they flip in dark
   mode); shared styles in `styles/shared.ts`.

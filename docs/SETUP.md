@@ -98,3 +98,27 @@ Every `/api` route requires a signed-in user, except the four used to sign in (`
 - **First admin.** Created from the sign-in screen only by a direct request from the API's own machine, or anywhere with `RIVALSENSE_SETUP_TOKEN`; or with `python scripts/create_user.py you@company.com "Your Name" --role admin`.
 - **Brute force.** Five failed logins for an email or a client address lock further attempts for 15 minutes.
 - **Local single-user.** `AUTH_DISABLED=true` turns sign-in off (every request acts as a local admin).
+
+## Connect an AI assistant (MCP)
+
+Lets an assistant such as Claude Desktop or Claude Code read RivalSense. It cannot change anything.
+
+1. In RivalSense, open **Settings → Access tokens** and create a token.
+2. On your own computer, get [`mcp_server/rivalsense_mcp.py`](../mcp_server/rivalsense_mcp.py) and run `pip install "mcp>=2.4,<3"`.
+3. Add the server to your assistant's MCP configuration:
+
+```json
+{
+  "mcpServers": {
+    "rivalsense": {
+      "command": "python",
+      "args": ["/path/to/rivalsense_mcp.py"],
+      "env": { "RIVALSENSE_URL": "https://your-rivalsense-server", "RIVALSENSE_TOKEN": "rsp_..." }
+    }
+  }
+}
+```
+
+For RivalSense on the same machine, use `http://127.0.0.1:8000`. With `AUTH_DISABLED=true` no token is needed.
+
+Reviews and web pages are written by strangers, and RivalSense can only label them as such. Be careful about combining this server with tools that can send or delete things.
