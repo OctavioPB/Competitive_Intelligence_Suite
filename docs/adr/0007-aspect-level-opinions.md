@@ -3,7 +3,7 @@
 - **Status:** Proposed. Adoption depends on the evaluation below.
 - **Date:** 2026-12-21
 - **Research:** [2.1](../RESEARCH.md#21-aspect-level-opinion-extraction)
-- **Replaces if accepted:** part of README engineering decision 6 ("Claude API used only for generation")
+- **Replaces if accepted:** part of [engineering decision 6](../ENGINEERING_DECISIONS.md) ("Claude API used only for generation")
 
 ## Context
 

@@ -3,7 +3,7 @@
 - **Status:** Proposed
 - **Date:** 2026-12-21
 - **Research:** [1.4](../RESEARCH.md#14-smaller-correctness-fixes)
-- **Replaces if accepted:** the repair call in README engineering decision 7
+- **Replaces if accepted:** the repair call in [engineering decision 7](../ENGINEERING_DECISIONS.md)
 
 ## Context
 

@@ -6,7 +6,7 @@
 
 ```bash
 pytest tests/ -v
-# 163 tests, ~25 seconds
+# 201 tests, ~40 seconds
 ```
 
 Tests use fixture-based mock data throughout. No real API calls are made, and every test runs against its own empty SQLite file (`tests/conftest.py`), so results never depend on your local database. Patch targets for lazy imports use the source module path (e.g. `outputs.slack_webhook.post_message`), not the calling module path.

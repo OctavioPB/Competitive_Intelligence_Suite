@@ -24,7 +24,7 @@ These records turn [RESEARCH.md](../RESEARCH.md) into decisions the code can fol
 | [0016](0016-learned-lead-scoring.md) | Learn lead scores from outcomes once there are enough | Proposed | 4 | 0002 |
 | [0017](0017-techniques-not-adopted.md) | Techniques we will not adopt | Proposed | – | – |
 
-**Earlier decisions affected.** If accepted, 0007 and 0008 replace README engineering decision 6 ("Claude API used only for generation"), and 0005 replaces the repair call in decision 7. Update the README when the code changes, not before.
+**Earlier decisions affected.** If accepted, 0007 and 0008 replace [engineering decision 6](../ENGINEERING_DECISIONS.md) ("Claude API used only for generation"), and 0005 replaces the repair call in decision 7. Update that file when the code changes, not before.
 
 **Research items without their own record.** Change detection (2.3) is in 0003. Source mix and selection bias (2.5) are in 0004. The bug list (1.4) is split between 0003, 0004 and 0005.
 

@@ -22,7 +22,7 @@ This means fixture data with dates ending in 2025-12 always produces meaningful 
 
 ### 3. Two-mode database: DEMO_MODE vs DATABASE_URL
 
-`database/db.py` reads `DEMO_MODE` at call time (not import time). When `DEMO_MODE=true` it returns `rivalsense_demo.db`; otherwise it uses `DATABASE_URL`. Relative paths resolve against the repo root, so the app finds the same file whatever directory it is launched from. This means the seeder script (`seed_demo_db.py`) can target the demo DB by setting `DATABASE_URL=rivalsense_demo.db` before importing any project module — no monkey-patching required.
+`database/db.py` reads `DEMO_MODE` at call time (not import time). When `DEMO_MODE=true` it returns `rivalsense_demo.db`; otherwise it uses `DATABASE_URL`. Relative paths resolve against the repo root, so the app finds the same file whatever directory it is launched from. This means the seeder script (`seed_demo_db.py`) can target the demo DB by setting `DATABASE_URL=rivalsense_demo.db` when it starts — no monkey-patching required.
 
 ### 4. Lazy imports to avoid circular dependencies and selective loading
 
@@ -60,14 +60,19 @@ All Claude calls instruct the model to return a strict JSON object, then each mo
 
 ### 8. Stub battlecards for demo — no API cost at seeding time
 
-`seed_demo_db.py` writes pre-built `_STUB_BATTLECARDS` JSON objects to `outputs/battlecards/`. They are loaded by `load_cached_battlecard()` identically to Claude-generated cards. Regenerating live costs ~$0.06 for all three competitors; stubs cost zero and are reproducible.
+`seed_demo_db.py` writes pre-built `_STUB_BATTLECARDS` JSON objects to `outputs/battlecards/`. Only the prose is written by hand: quotes, complaint counts and trends are looked up in the seeded reviews, and seeding fails if a quote is not in one. They are loaded by `load_cached_battlecard()` identically to Claude-generated cards. Regenerating live costs ~$0.06 for all three competitors; stubs cost zero and are reproducible.
 
-### 9. Sentiment drop alert uses a rolling-baseline design
+### 9. Trends and alerts must pass a statistical test
 
-The `sentiment_delta` column in `processed_reviews` stores each review's score minus its 30-day rolling predecessor average (computed by `compute_sentiment_delta()` in the pipeline). The trigger alert then reads `AVG(sentiment_delta)` for the last 7 days:
+A topic used to be "rising" when mentions grew by more than 10%, even from 2 to 3. Now `modules/evidence_stats.py` decides, for Pain Points, What Changed, Compare, Churn, the digest and alerts:
 
-- Threshold: `avg_delta < -0.5`
-- To make the demo DB fire this alert, `seed_demo_db.py` inserts 15 strongly positive reviews 30–40 days before the bad week to create a high baseline.
+| Signal | Test |
+|---|---|
+| Topic trend | Exact binomial test on the topic's *share* of reviews, corrected across the competitor's topics (Benjamini–Hochberg, 10%). Under 10 complaints in both windows together: "not enough data" |
+| Review spike | Last 7 days against a negative binomial built from the 30 days before; alert below 1% |
+| Sentiment drop | Permutation test within each source, last 7 days vs the 30 before; at least 10 reviews in each; alert below 1% and only if the average fell by 0.05 or more |
+
+In simulated daily checks with no real change, those alert levels give 0.2–0.5 false alerts per competitor per quarter for each type. `tests/test_evidence.py` keeps the rates under target. To make the demo fire, `seed_demo_db.py` adds 15 positive Salesforce reviews in the month before the bad week. Details: [ADR 0003](adr/0003-statistical-evidence-for-trends-and-alerts.md).
 
 ### 10. Topic names are written for humans
 
@@ -113,11 +118,25 @@ BERTopic requires at least 100 documents to produce coherent clusters. Below tha
 
 `start_scheduler()` in `scheduler/jobs.py` checks a module-level `_scheduler_started` flag before creating the `BackgroundScheduler`. Without this guard, repeated calls would spawn duplicate scheduler threads and register duplicate jobs. The scheduler is opt-in: the FastAPI lifespan starts it only when `ENABLE_SCHEDULER=true`, and never when `DEMO_MODE=true`. Ingestion skips reviews that are already stored, so the daily job is safe to re-run.
 
+### 19. The model writes, code counts
+
+Claude classifies and writes prose. Every count, share, trend, sentiment change and timestamp on a battlecard, churn analysis or digest is computed here, and a sentence stating a percentage or a number of reviewers that was not in the prompt is removed (`utils.llm.drop_unsupported_statistics`). Figures written any other way in prose are not caught.
+
+"Customer review" means every source except `newsapi`; a complaint is a rating of 3 or lower or, with no rating, a sentiment score below 0. Both are defined once, in `modules/review_population.py`. Comparisons between two periods average within each source and use the same source weights in both, so a blocked scraper cannot look like customers changing their mind. Details: [ADR 0004](adr/0004-metrics-computed-in-code.md).
+
+### 20. Quotes are shown only if they are in a stored review
+
+The prompt contains real reviews with their ids. Claude returns an id and an excerpt, and `modules/quotes.py` keeps it only if it is an exact excerpt of that review, for that competitor, ignoring only whitespace and quote-mark style. Otherwise the objection stays without a quote. Every quote shows its source, date, rating and whether it is sample data. Details: [ADR 0001](adr/0001-verified-quotes-only.md).
+
 ## Known Limitations
 
 | Limitation | Detail |
 |------------|--------|
 | **Scraping rate limits** | G2 and Trustpilot throttle at <1 req/s. Use `--use-fixtures` for offline development. |
+| **Numbers changed on 2026-12-21** | Pain points, sentiment, trends and alerts follow new definitions from this date (decisions 9, 19 and 20). Do not read the step as a market shift. Digests stored earlier keep their old figures; battlecard quotes and churn results saved earlier are hidden until regenerated. |
+| **Small changes stay invisible** | At 10 complaints a month even a doubling is usually reported as "no clear change". Use a longer window. Reviews also arrive in bursts, which the tests do not model, so expect somewhat more false alerts than in simulation. |
+| **Monthly timeline is not mix-adjusted** | Period comparisons hold the source mix fixed; the 18-month curve is a plain monthly average, so a blocked source can move it. |
+| **Reviewers are not customers** | Shares are of reviewers who complained, not of customers or churned accounts. |
 | **BERTopic minimum** | Topic labels show as `insufficient_data` below 100 reviews per competitor. |
 | **Reddit API** | Free tier: 100 req/min, 1,000 posts/query. Sufficient for prototype, not for production monitoring. |
 | **SQLite concurrency** | Single writer. Migrate to PostgreSQL via `DATABASE_URL` for multi-user production. |

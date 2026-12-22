@@ -63,6 +63,9 @@ rivalsense/
 │   └── entity_extractor.py   # spaCy NER
 │
 ├── modules/
+│   ├── evidence_stats.py          # Tests behind every trend, spike and sentiment change
+│   ├── review_population.py       # One definition of "customer review" and "complaint"; period comparisons
+│   ├── quotes.py                  # Checks model quotes against stored reviews
 │   ├── review_evidence.py         # Reviews behind a pain point / month + data-provenance stats
 │   ├── market_signals.py          # M10 — pricing diffs, role classification, hiring signals
 │   ├── alert_history.py           # Stored alerts with status; de-duplicates ongoing signals
@@ -129,12 +132,13 @@ rivalsense/
 │
 └── tests/
     ├── test_features.py        # 13 tests (data provenance, topic names, evidence)
-    ├── test_integrations.py    # 15 tests (battlecard export, HubSpot / Salesforce sync)
+    ├── test_integrations.py    # 16 tests (battlecard export, HubSpot / Salesforce sync)
     ├── test_signals.py         # 31 tests (pricing diffs, job boards, review sources, new alerts)
-    ├── test_workflow.py        # 16 tests (alert history, Slack de-dup, pipeline, what changed, compare)
+    ├── test_workflow.py        # 17 tests (alert history, Slack de-dup, pipeline, what changed, compare)
     ├── test_platform.py        # 28 tests (auth, settings, win/loss, Ask RivalSense)
-    ├── test_pipeline.py        # 20 tests
-    └── test_modules.py         # 40 tests (all modules)
+    ├── test_pipeline.py        # 21 tests
+    ├── test_evidence.py        # 32 tests (false-alarm rates, verified quotes, computed figures)
+    └── test_modules.py         # 43 tests (all modules)
 ```
 
 ## Tech Stack
