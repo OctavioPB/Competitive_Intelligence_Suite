@@ -10,7 +10,8 @@ import logging
 import os
 import re
 import time
-from typing import Any, Callable, TypeVar
+from collections.abc import Callable, Iterable
+from typing import Any, TypeVar
 
 import anthropic
 from pydantic import BaseModel, ValidationError
@@ -115,20 +116,13 @@ def get_client() -> anthropic.Anthropic:
 
 
 @retry_with_backoff
-def _create(system: str | None, user: str, max_tokens: int, label: str, output_config: dict[str, Any]) -> str:
-    """One request. Returns the joined text blocks of a response that finished normally."""
-    if contains_outside_text(user):
-        system = f"{system}\n\n{RULE}" if system else RULE
-    kwargs: dict[str, Any] = {"system": system} if system else {}
+def _send(system: str | None, messages: list[dict[str, Any]], max_tokens: int, label: str, **extra: Any) -> Any:
+    """One request. Returns a response that finished normally, or stopped to call a tool we offered."""
+    kwargs: dict[str, Any] = {**extra, **({"system": system} if system else {})}
     if not MODEL.startswith(_NO_EFFORT):
-        output_config = {**output_config, "effort": _EFFORT}
-    if output_config:
-        kwargs["output_config"] = output_config
+        kwargs["output_config"] = {**kwargs.get("output_config", {}), "effort": _EFFORT}
     response = get_client().messages.create(
-        model=MODEL,
-        max_tokens=max_tokens + _THINKING_ROOM,
-        messages=[{"role": "user", "content": user}],
-        **kwargs,
+        model=MODEL, max_tokens=max_tokens + _THINKING_ROOM, messages=messages, **kwargs,
     )
     logger.info(
         "%s token usage: %d in + %d out", label, response.usage.input_tokens, response.usage.output_tokens,
@@ -138,12 +132,74 @@ def _create(system: str | None, user: str, max_tokens: int, label: str, output_c
         raise _SchemaMismatch(reason)
     if reason == "refusal":
         raise LLMResponseError(f"{label}: Claude declined to answer this request.")
-    if reason not in ("end_turn", "stop_sequence"):
+    if reason not in ("end_turn", "stop_sequence") and not (reason == "tool_use" and "tools" in extra):
         raise LLMResponseError(f"{label}: the answer was cut off ({reason}), so it was discarded.")
+    return response
+
+
+def _text(response: Any, label: str) -> str:
     text = "".join(block.text for block in response.content if block.type == "text").strip()
     if not text:
         raise LLMResponseError(f"{label}: Claude returned no text.")
     return text
+
+
+def _create(system: str | None, user: str, max_tokens: int, label: str, output_config: dict[str, Any]) -> str:
+    if contains_outside_text(user):
+        system = f"{system}\n\n{RULE}" if system else RULE
+    extra = {"output_config": output_config} if output_config else {}
+    return _text(_send(system, [{"role": "user", "content": user}], max_tokens, label, **extra), label)
+
+
+def call_with_tools(
+    system: str,
+    context: str,
+    user: str,
+    tools: list[dict[str, Any]],
+    run_tool: Callable[[str, Any], tuple[str, bool]],
+    *,
+    max_rounds: int = 3,
+    max_calls: int = 6,
+    max_tokens: int = 2048,
+    label: str = "LLM",
+) -> str:
+    """Ask Claude for text, letting it call our tools first.
+
+    Tools must be read-only: the prompt may hold text written by strangers.
+
+    Args:
+        context: Long text that stays the same between questions; cached by the API.
+        user: The question.
+        run_tool: (name, arguments) -> (result text, is_error). Must not raise for bad arguments.
+        max_rounds: Requests in which tools may be called. One more is sent to get the answer.
+        max_calls: Tool calls over the whole answer; further ones are refused.
+
+    Raises:
+        LLMResponseError: If the answer is truncated, refused or empty.
+    """
+    messages: list[dict[str, Any]] = [{"role": "user", "content": [
+        {"type": "text", "text": context, "cache_control": {"type": "ephemeral"}},
+        {"type": "text", "text": user},
+    ]}]
+    calls = 0
+    for round_number in range(max_rounds + 1):
+        last = round_number == max_rounds
+        response = _send(f"{system}\n\n{RULE}", messages, max_tokens, label, tools=tools,
+                         tool_choice={"type": "none" if last else "auto"})
+        if response.stop_reason != "tool_use":
+            return _text(response, label)
+        results = []
+        for block in response.content:
+            if block.type != "tool_use":
+                continue
+            calls += 1
+            if calls > max_calls:
+                text, is_error = "No more queries for this question. Answer with what you have.", True
+            else:
+                text, is_error = run_tool(block.name, block.input)
+            results.append({"type": "tool_result", "tool_use_id": block.id, "content": text, "is_error": is_error})
+        messages += [{"role": "assistant", "content": response.content}, {"role": "user", "content": results}]
+    raise LLMResponseError(f"{label}: Claude kept asking for data instead of answering.")
 
 
 def call_claude(system: str | None, user: str, *, max_tokens: int = 2048, label: str = "LLM") -> str:
@@ -211,15 +267,27 @@ def _statistics(text: str) -> set[tuple[str, str]]:
     }
 
 
-def drop_unsupported_statistics(text: object, prompt: str) -> str:
+def _plain(number: str) -> str:
+    try:
+        return f"{float(number):g}"
+    except ValueError:
+        return number
+
+
+def drop_unsupported_statistics(text: object, prompt: str, computed: Iterable[float] = ()) -> str:
     """Remove sentences that state a percentage or count the prompt never contained.
 
     The model writes prose around numbers computed in code; a figure that was
-    not in its input is invented, whatever it says about it.
+    not in its input is invented, whatever it says about it. ``computed`` holds
+    further figures from code; they may be quoted rounded.
     """
     allowed = _statistics(prompt)
     sentences = re.split(r"(?<=[.!?])\s+", str(text or "").strip())
-    kept = [s for s in sentences if _statistics(s) <= allowed]
+    rounded = {f"{round(n, digits):g}" for n in computed for digits in (0, 1, 2)}
+    kept = [
+        s for s in sentences
+        if all((kind, n) in allowed or _plain(n) in rounded for kind, n in _statistics(s))
+    ]
     if len(kept) < len(sentences):
         logger.warning("Removed %d sentence(s) with figures not in the data.", len(sentences) - len(kept))
     return " ".join(kept)

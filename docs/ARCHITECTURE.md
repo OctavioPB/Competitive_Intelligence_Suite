@@ -81,7 +81,8 @@ rivalsense/
 │   ├── api_tokens.py              # Personal access tokens and the routes they may read
 │   ├── auth.py                    # Users, scrypt passwords, sessions, login throttling
 │   ├── winloss.py                 # Deals and the deal-reason vs review-complaint cross-check
-│   ├── ask.py                     # Review embeddings index, retrieval and cited answers
+│   ├── ask.py                     # Whole corpus or search, cited answers, checks on the answer
+│   ├── review_counts.py           # Fixed counting queries Claude may call
 │   ├── battlecard_usage.py        # Opt-in log of which card version was opened
 │   ├── pain_point_radar.py        # M01
 │   ├── sentiment_timeline.py      # M02
@@ -139,7 +140,7 @@ rivalsense/
 ├── database/
 │   ├── schema.sql             # reviews, processed_reviews, digests, pricing_snapshots, page_snapshots,
 │   │                          # job_postings, alert_history, prospect_leads, lead_stage_history, competitors, own_features,
-│   │                          # users, sessions, api_tokens, deals, battlecard_usage, review_embeddings
+│   │                          # users, sessions, api_tokens, deals, battlecard_usage, review_embeddings, review_fts (keyword index)
 │   └── db.py                  # SQLite helpers (query_df, query_rows, execute, executemany)
 │
 └── tests/
@@ -150,6 +151,7 @@ rivalsense/
     ├── test_platform.py        # 28 tests (auth, settings, win/loss, Ask RivalSense)
     ├── test_pipeline.py        # 21 tests
     ├── test_leads.py           # 17 tests (sources, CSV import, retention, stage history)
+    ├── test_ask.py            # 22 tests (counting queries, whole corpus, search, answer checks)
     ├── test_mcp.py            # 9 tests (access tokens, allowed routes, MCP tools)
     ├── test_product_changes.py # 13 tests (page snapshots, classification, stale battlecards)
     ├── test_winloss.py         # 9 tests (reason source, win-rate range, battlecard usage)

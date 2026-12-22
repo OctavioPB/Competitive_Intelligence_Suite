@@ -172,5 +172,8 @@ def init_schema() -> None:
     """Create all tables and indexes from schema.sql, then apply migrations."""
     with closing(get_conn()) as conn, conn:
         _set_aside_old_leads(conn)
+        had_index = bool(_columns(conn, "review_fts"))
         conn.executescript(_SCHEMA_PATH.read_text(encoding="utf-8"))
         _migrate(conn)
+        if not had_index:       # reviews stored before the index existed
+            conn.execute("INSERT INTO review_fts (review_fts) VALUES ('rebuild')")

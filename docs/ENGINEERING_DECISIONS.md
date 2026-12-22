@@ -48,9 +48,11 @@ def get_embedding_model():
 
 The pipeline embeds each review once per run and passes the vectors to topic training, topic inference and sentiment scoring. The Feature Wish Miner memoises its clustering on the exact phrase list, so repeat requests skip the model entirely and new reviews invalidate the cache automatically.
 
-### 6. Claude API used only for generation, never for retrieval
+### 6. Claude writes and picks queries; it does not process reviews
 
-The LLM is called in five places: M04 (battlecards), M05 (outreach drafts), M07 (churn categorisation), M08 (digest synthesis), M09 (outreach composition). Every other intelligence function — topic clustering, sentiment scoring, entity extraction, urgency scoring — runs entirely local. This keeps the marginal cost of a demo under $0.20 and makes the app functional with `ANTHROPIC_API_KEY` absent for the analytical modules.
+Claude is called for battlecards, outreach and alert drafts, churn categories, digests, topic names, product-page changes and Ask. Every other intelligence function — topic clustering, sentiment scoring, entity extraction, urgency scoring — runs entirely local. This keeps the marginal cost of a demo under $0.20 and makes the app functional with `ANTHROPIC_API_KEY` absent for the analytical modules.
+
+**Ask** sends every review in scope when they fit 50,000 tokens, and the best matches otherwise. Counts come from four fixed queries in `modules/review_counts.py` that Claude may call; it never writes SQL, and figures that come from neither the reviews nor a query are removed from the answer ([ADR 0008](adr/0008-ask-retrieval-modes.md)).
 
 All LLM calls go through `call_claude()` in `utils/llm.py`, which retries rate limits, connection errors and 5xx responses with exponential backoff (3 attempts). Non-retryable errors such as a bad API key fail immediately; a missing key is reported to the UI as a clear 503 message. The model is set in one place (`utils.llm.MODEL`, overridable with `ANTHROPIC_MODEL`).
 

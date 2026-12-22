@@ -227,10 +227,14 @@ def test_every_prompt_marks_outside_text(monkeypatch, tmp_path, run) -> None:
         pass
     assert len(seen) == 1
     prompt = seen[0]["messages"][0]["content"]
+    if not isinstance(prompt, str):
+        prompt = "\n".join(block["text"] for block in prompt)
     assert prompt.count("<outside_text ") == prompt.count("</outside_text>") > 0
     assert "<b>" not in prompt, "raw outside text found in the prompt"
     assert RULE in seen[0]["system"]
-    assert "tools" not in seen[0], "a call that reads outside text must not be able to act"
+    # A call that reads outside text must not be able to act. Ask may only count.
+    tools = {t["name"] for t in seen[0].get("tools", [])}
+    assert tools == ({"count_reviews", "topic_share", "sentiment_trend", "compare_competitors"} if run is _run_ask else set())
 
 
 def test_instructions_in_a_review_cannot_add_ids_or_quotes(monkeypatch, tmp_path) -> None:

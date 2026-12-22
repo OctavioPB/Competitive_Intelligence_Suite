@@ -600,7 +600,7 @@ export interface AskSource {
   sentiment:    number | null
   topic:        string | null
   text:         string
-  score:        number
+  score:        number | null
   is_synthetic: boolean
 }
 
@@ -609,7 +609,11 @@ export interface AskAnswer {
   competitor: string | null
   answer:     string | null
   mode:       'claude' | 'retrieval' | 'none'
-  retrieval:  'semantic' | 'keyword'
+  /** 'whole': Claude read every review in scope. */
+  method:     'whole' | 'semantic' | 'hybrid' | 'keyword' | 'none'
+  reviews_read: number
+  /** Counts taken from the database for this answer, in plain words. */
+  queries:    string[]
   sources:    AskSource[]
   cited:      number[]
 }

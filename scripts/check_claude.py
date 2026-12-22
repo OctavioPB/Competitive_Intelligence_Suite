@@ -62,16 +62,25 @@ def _outreach(name: str) -> str:
     return f"subject '{draft['email']['subject']}', LinkedIn message {len(draft['linkedin_dm'])} characters"
 
 
+def _ask(name: str) -> str:
+    from modules.ask import ask
+
+    result = ask("How many reviews are complaints, and what is the main one?", name)
+    if not result["queries"]:
+        raise RuntimeError("Claude answered a counting question without querying the database")
+    return f"{result['reviews_read']} reviews read, {len(result['queries'])} queries, {len(result['cited'])} citations"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--yes", action="store_true", help="do not ask before spending")
     args = parser.parse_args()
 
-    checks = {"Battlecard": _battlecard, "Churn": _churn, "Digest": _digest, "Outreach": _outreach}
+    checks = {"Battlecard": _battlecard, "Churn": _churn, "Digest": _digest, "Outreach": _outreach, "Ask": _ask}
     name = competitor_names()[0]
     demo = os.getenv("DEMO_MODE", "false").lower() == "true"
     print(f"Model {llm.MODEL} · {name} · {'demo' if demo else 'live'} database")
-    if not args.yes and input(f"This makes {len(checks)} paid API calls. Continue? [y/N] ").strip().lower() != "y":
+    if not args.yes and input(f"This makes {len(checks)} or more paid API calls. Continue? [y/N] ").strip().lower() != "y":
         return 1
 
     failed = 0

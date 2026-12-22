@@ -247,6 +247,25 @@ CREATE TABLE IF NOT EXISTS battlecard_usage (
 
 CREATE INDEX IF NOT EXISTS idx_deals_comp ON deals(competitor_name, closed_on);
 
+-- Keyword index over processed_reviews.review_text, kept in step by triggers.
+-- Never use INSERT OR REPLACE on processed_reviews: it skips the delete trigger.
+CREATE VIRTUAL TABLE IF NOT EXISTS review_fts USING fts5(
+    review_text, content='processed_reviews', content_rowid='id', tokenize='porter unicode61'
+);
+
+CREATE TRIGGER IF NOT EXISTS review_fts_insert AFTER INSERT ON processed_reviews BEGIN
+    INSERT INTO review_fts (rowid, review_text) VALUES (new.id, new.review_text);
+END;
+
+CREATE TRIGGER IF NOT EXISTS review_fts_delete AFTER DELETE ON processed_reviews BEGIN
+    INSERT INTO review_fts (review_fts, rowid, review_text) VALUES ('delete', old.id, old.review_text);
+END;
+
+CREATE TRIGGER IF NOT EXISTS review_fts_update AFTER UPDATE OF review_text ON processed_reviews BEGIN
+    INSERT INTO review_fts (review_fts, rowid, review_text) VALUES ('delete', old.id, old.review_text);
+    INSERT INTO review_fts (rowid, review_text) VALUES (new.id, new.review_text);
+END;
+
 -- Sentence-transformer vectors of processed reviews for "Ask RivalSense".
 CREATE TABLE IF NOT EXISTS review_embeddings (
     review_id INTEGER PRIMARY KEY,                  -- reviews.id (= processed_reviews.review_id)

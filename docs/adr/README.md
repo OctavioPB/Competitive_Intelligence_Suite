@@ -13,7 +13,7 @@ These records turn [RESEARCH.md](../RESEARCH.md) into decisions the code can fol
 | [0005](0005-structured-llm-responses.md) | Use schema-enforced responses and read them by block type | **Accepted**, live check pending | 1 | – |
 | [0006](0006-quality-evaluation-set.md) | Measure output quality on labelled real reviews | Proposed | 2 | – |
 | [0007](0007-aspect-level-opinions.md) | Store opinions per aspect, on a shared taxonomy | Proposed | 2 | 0001, 0005, 0006 |
-| [0008](0008-ask-retrieval-modes.md) | Ask picks SQL, whole-corpus or hybrid search | Proposed | 2 | 0006 |
+| [0008](0008-ask-retrieval-modes.md) | Ask picks SQL, whole-corpus or hybrid search | **Accepted**, hybrid search waits for 0006 | 2 | 0006 |
 | [0009](0009-untrusted-text-boundary.md) | Text from outside never triggers an action | **Accepted** | 1 | – |
 | [0010](0010-read-only-mcp-server.md) | Offer a read-only MCP server over the existing API | **Accepted** | 3 | 0001, 0009 |
 | [0011](0011-product-change-snapshots.md) | Watch product pages with snapshots; flag stale battlecards | **Accepted**, no real page checked yet | 3 | 0009 |
@@ -24,7 +24,7 @@ These records turn [RESEARCH.md](../RESEARCH.md) into decisions the code can fol
 | [0016](0016-learned-lead-scoring.md) | Learn lead scores from outcomes once there are enough | Step 1 **accepted** | 4 | 0002 |
 | [0017](0017-techniques-not-adopted.md) | Techniques we will not adopt | **Accepted** | – | – |
 
-**Earlier decisions affected.** 0005 replaced the repair call in [engineering decision 7](../ENGINEERING_DECISIONS.md). 0007 and 0008 would replace decision 6 ("Claude API used only for generation"). Update that file when the code changes, not before.
+**Earlier decisions affected.** 0005 replaced the repair call in [engineering decision 7](../ENGINEERING_DECISIONS.md). 0008 changed decision 6, and 0007 would change it further. Update that file when the code changes, not before.
 
 **Research items without their own record.** Change detection (2.3) is in 0003. Source mix and selection bias (2.5) are in 0004. The bug list (1.4) is split between 0003, 0004 and 0005.
 

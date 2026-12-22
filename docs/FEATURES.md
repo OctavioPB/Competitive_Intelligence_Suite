@@ -25,7 +25,7 @@ Daily-workflow views on top of the modules:
 | **Compare** | Every competitor side by side: monthly sentiment overlay, 30-day sentiment and rating, top pain points, cached complaint categories, active alerts, last price change, support hiring share |
 | **Alert history** | Alerts are stored with a status (new / seen / dismissed); an ongoing signal stays one alert and reaches Slack once |
 | **Prospect pipeline** | Every lead found is kept with a stage (new → contacted → replied → opportunity, or not a fit) and a note |
-| **Ask RivalSense** | Chat over every stored review: semantic search (the pipeline's sentence-transformer vectors) + a Claude answer that cites its reviews as [n]; without an API key it returns the matching reviews |
+| **Ask RivalSense** | Questions over the stored reviews. Claude reads all of them when they fit, or the best matches when they do not, and cites them as [n]. Counts come from the database, and the page shows which were used. Without an API key it returns the matching reviews |
 | **Win / Loss** | Reps log why each deal was won or lost; each reason area is set against the share of that competitor's review complaints (contested / their strength / proven angle / untapped). Conclusions need at least 10 deals, win rates show their likely range, and a buyer's own reason can be added next to the rep's |
 | **Settings** | Competitors (and all their sources) and your own features, edited in the UI and stored per database; admins also manage user accounts |
 | **AI assistants (MCP)** | Claude and other assistants can read battlecards, pain points, reviews, changes and alerts through a small read-only server on the user's computer, with a personal access token. Setup in [SETUP.md](SETUP.md#connect-an-ai-assistant-mcp) |

@@ -63,6 +63,7 @@ SLACK_WEBHOOK_URL=https://hooks.slack.com/...
 SENDGRID_API_KEY=...     # weekly email digest
 DIGEST_EMAIL=...         # recipient for scheduled digest
 ANTHROPIC_MODEL=...      # override the Claude model for every module
+ASK_RANKING=semantic     # or hybrid: Ask search when the reviews do not all fit (ADR 0008)
 ENABLE_SCHEDULER=false   # run daily scrape / alerts / weekly digest inside the API process
 BATTLECARD_USAGE_LOG=false   # true records who opens which battlecard; check employee-data rules first
 CORS_ORIGINS=...         # extra browser origins allowed to call the API directly

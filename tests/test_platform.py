@@ -319,11 +319,11 @@ class TestAsk:
         _reviews([("HubSpot", "Contact tier pricing is painful.", 0), ("HubSpot", "Pricing jumps at 50k contacts.", 0)])
         seen = {}
 
-        def fake_claude(system, user, **kw):
-            seen["prompt"] = user
+        def fake_claude(system, context, user, tools, run_tool, **kw):
+            seen["prompt"] = f"{context}\n{user}"
             return "Pricing tiers hurt [1][2]. Also outages [7]."
 
-        monkeypatch.setattr(llm, "call_claude", fake_claude)
+        monkeypatch.setattr(llm, "call_with_tools", fake_claude)
         body = client.post("/api/ask", json={
             "question": "What do they say about pricing?",
             "history": [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "hello"}],
