@@ -1,6 +1,6 @@
 # 0005: Use schema-enforced responses and read them by block type
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-21). Live check with a real key still to do.
 - **Date:** 2026-12-21
 - **Research:** [1.4](../RESEARCH.md#14-smaller-correctness-fixes)
 - **Replaces if accepted:** the repair call in [engineering decision 7](../ENGINEERING_DECISIONS.md)
@@ -40,3 +40,17 @@ A schema guarantees shape, not truth. Quotes still go through [0001](0001-verifi
 
 - Tests cover a response that starts with a thinking block, a truncated one, a refusal and a schema failure.
 - Each migrated module works with the default model and with one current model, checked manually with a real key.
+
+## Implementation notes
+
+Decisions made while building, on 2026-12-21:
+
+- **All modules moved at once,** not one at a time. They shared the same repair helper, and keeping both paths would have left dead code. The repair prompt is gone.
+- **Schemas are pydantic models** next to each prompt. The API enforces the shape, and the model checks it again on arrival.
+- **Room for thinking** is a fixed 8,000 tokens on top of each answer budget. Unused room is not billed.
+- **Effort is set to `high`.** That is what the default model already used, so behaviour does not change. Newer models default to `medium`, so leaving it out would have changed results silently on an upgrade.
+- **Only a schema failure is retried.** A truncated or refused answer raises at once, because the same request would most likely end the same way.
+- **The prompt version is a hash of the prompt text,** so nobody can forget to update it. Battlecards, churn results and digests store it with the model name. Topic names and alert drafts do not yet.
+- **Errors reach the user** as "Claude's answer could not be used, try again" (HTTP 502). Topic names and alert drafts fall back to their non-AI version instead.
+
+**Not verified:** no API key was available. `python scripts/check_claude.py` runs the four main prompts once and saves nothing. Run it with the default model and with one current model to close the second acceptance point.

@@ -1,6 +1,5 @@
 """Tests for data provenance, topic naming and the evidence drill-down."""
 
-import json
 import sqlite3
 from unittest.mock import patch
 
@@ -136,6 +135,12 @@ _TEXTS = [
 _CLUSTERS = [0, 0, 0, 1, 1, 1, -1]
 
 
+def _names(names: dict[int, str]):
+    from pipeline.topic_labeler import TopicNames
+
+    return TopicNames(names=[{"cluster": c, "name": n} for c, n in names.items()])
+
+
 class TestTopicLabeler:
     def test_keyword_fallback_drops_stop_words_and_competitor_name(self) -> None:
         from pipeline.topic_labeler import label_topics
@@ -152,8 +157,8 @@ class TestTopicLabeler:
     def test_uses_claude_names_when_available(self) -> None:
         from pipeline.topic_labeler import label_topics
 
-        reply = json.dumps({"0": "Renewal Price Hikes", "1": "Mobile App Crashes"})
-        with patch("utils.llm.call_claude", return_value=reply) as mock_claude:
+        reply = _names({0: "Renewal Price Hikes", 1: "Mobile App Crashes", 7: "Not a cluster"})
+        with patch("utils.llm.call_structured", return_value=reply) as mock_claude:
             labels = label_topics("Salesforce", _TEXTS, _CLUSTERS)
 
         assert labels == {0: "Renewal Price Hikes", 1: "Mobile App Crashes"}
@@ -169,8 +174,8 @@ class TestTopicLabeler:
     def test_duplicate_names_are_made_unique(self) -> None:
         from pipeline.topic_labeler import label_topics
 
-        reply = json.dumps({"0": "Pricing", "1": "pricing"})
-        with patch("utils.llm.call_claude", return_value=reply):
+        reply = _names({0: "Pricing", 1: "pricing"})
+        with patch("utils.llm.call_structured", return_value=reply):
             labels = label_topics("Salesforce", _TEXTS, _CLUSTERS)
 
         assert len({v.lower() for v in labels.values()}) == 2

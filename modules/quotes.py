@@ -7,12 +7,12 @@ stored and shown is the review's own text, never the model's.
 
 from __future__ import annotations
 
-import json
 import logging
 from typing import Any
 
 from database.db import query_rows
 from modules.review_population import COMPLAINT
+from utils.untrusted import outside
 
 logger = logging.getLogger(__name__)
 
@@ -40,11 +40,9 @@ def candidate_reviews(competitor: str, topic: str, limit: int = 4, since: str | 
 
 
 def prompt_lines(reviews: list[dict[str, Any]], indent: str = "     ") -> str:
-    """One JSON object per review, so review text cannot break out of its field."""
+    """One marked JSON object per review, so review text cannot break out of its field."""
     return "\n".join(
-        indent + json.dumps(
-            {"review_id": r["review_id"], "text": r["review_text"][:_MAX_CANDIDATE_CHARS]}, ensure_ascii=False,
-        )
+        indent + outside({"review_id": r["review_id"], "text": r["review_text"][:_MAX_CANDIDATE_CHARS]}, "review")
         for r in reviews
     )
 

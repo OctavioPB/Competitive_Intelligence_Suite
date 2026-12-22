@@ -54,9 +54,9 @@ The LLM is called in five places: M04 (battlecards), M05 (outreach drafts), M07 
 
 All LLM calls go through `call_claude()` in `utils/llm.py`, which retries rate limits, connection errors and 5xx responses with exponential backoff (3 attempts). Non-retryable errors such as a bad API key fail immediately; a missing key is reported to the UI as a clear 503 message. The model is set in one place (`utils.llm.MODEL`, overridable with `ANTHROPIC_MODEL`).
 
-### 7. JSON-first LLM schema
+### 7. Schema-enforced answers
 
-All Claude calls instruct the model to return a strict JSON object, then each module renders it separately. Raw-Markdown responses from LLMs are brittle to parse. JSON failures trigger a second "repair" call (`utils.llm.parse_json_object`) before raising. Schemas are documented as constants in each module for reference.
+Modules that need data from Claude call `call_structured()` with a pydantic model. The API enforces the schema and the model checks it again. An answer that is cut off, refused or off-schema is never used: a schema failure is retried once, and anything else raises `LLMResponseError`, which the API reports as a 502. A schema guarantees shape, not truth, so decisions 19 and 20 still apply. Details: [ADR 0005](adr/0005-structured-llm-responses.md).
 
 ### 8. Stub battlecards for demo — no API cost at seeding time
 
@@ -127,6 +127,10 @@ Claude classifies and writes prose. Every count, share, trend, sentiment change 
 ### 20. Quotes are shown only if they are in a stored review
 
 The prompt contains real reviews with their ids. Claude returns an id and an excerpt, and `modules/quotes.py` keeps it only if it is an exact excerpt of that review, for that competitor, ignoring only whitespace and quote-mark style. Otherwise the objection stays without a quote. Every quote shows its source, date, rating and whether it is sample data. Details: [ADR 0001](adr/0001-verified-quotes-only.md).
+
+### 21. Text from outside is marked and cannot trigger anything
+
+Reviews, posts and headlines may contain instructions aimed at the model. `utils/untrusted.outside()` puts them in a tag they cannot close, and `utils/llm.py` adds the rule to ignore instructions inside it. That is an extra layer. The protection is that a call reading such text has no tool that can act, a person sends every message, and code checks each id, category and quote that comes back. Details: [ADR 0009](adr/0009-untrusted-text-boundary.md).
 
 ## Known Limitations
 

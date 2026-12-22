@@ -1,18 +1,26 @@
-"""Shared LLM utilities: client, retry decorator, call wrapper and JSON parsing."""
+"""The only path to Claude (ADR 0005): client, retries, text calls and structured calls.
+
+A response is used only if it finished normally. Truncated, refused and
+off-schema responses raise LLMResponseError, never partial data.
+"""
 
 import functools
-import json
+import hashlib
 import logging
 import os
 import re
 import time
-from typing import Callable, TypeVar
+from typing import Any, Callable, TypeVar
 
 import anthropic
+from pydantic import BaseModel, ValidationError
+
+from utils.untrusted import RULE, contains_outside_text
 
 logger = logging.getLogger(__name__)
 
 F = TypeVar("F", bound=Callable)
+T = TypeVar("T", bound=BaseModel)
 
 # Single place to change the model for every module (override with ANTHROPIC_MODEL).
 MODEL = os.getenv("ANTHROPIC_MODEL") or "claude-sonnet-4-6"
@@ -29,15 +37,26 @@ _TRANSIENT_ERRORS = (
     anthropic.InternalServerError,
 )
 
-REPAIR_SYSTEM_PROMPT = """\
-The following text should be valid JSON but has a syntax error. \
-Return ONLY the corrected JSON — no explanation, no markdown fences. \
-The response must start with { and end with }.
-"""
+# Current models think before answering, and thinking counts as output. Added to
+# every call's answer budget; unused room costs nothing.
+_THINKING_ROOM = 8000
+
+# Models without the effort setting; it is an error to send it to them.
+_NO_EFFORT = ("claude-3", "claude-haiku-4-5", "claude-sonnet-4-5", "claude-sonnet-4-2", "claude-sonnet-4-0",
+              "claude-opus-4-1", "claude-opus-4-2", "claude-opus-4-0")
+_EFFORT = "high"        # the default of today's model, stated because newer models default to less
 
 
 class LLMConfigError(RuntimeError):
     """Raised when the Claude API cannot be used because it is not configured."""
+
+
+class LLMResponseError(RuntimeError):
+    """Claude answered, but the answer cannot be used (truncated, refused or off-schema)."""
+
+
+class _SchemaMismatch(Exception):
+    """The answer does not match the schema; asking once more can help."""
 
 
 def retry_with_backoff(func: F) -> F:
@@ -96,40 +115,83 @@ def get_client() -> anthropic.Anthropic:
 
 
 @retry_with_backoff
-def call_claude(
-    system: str | None,
-    user: str,
-    *,
-    max_tokens: int = 2048,
-    label: str = "LLM",
-) -> str:
-    """Make a single Claude API call and return the text of the response.
-
-    Args:
-        system: System prompt, or None to send no system prompt.
-        user: User message content.
-        max_tokens: Output token cap.
-        label: Short name used in the token-usage log line.
-
-    Returns:
-        Raw text of the first content block.
-    """
-    kwargs = {"system": system} if system else {}
+def _create(system: str | None, user: str, max_tokens: int, label: str, output_config: dict[str, Any]) -> str:
+    """One request. Returns the joined text blocks of a response that finished normally."""
+    if contains_outside_text(user):
+        system = f"{system}\n\n{RULE}" if system else RULE
+    kwargs: dict[str, Any] = {"system": system} if system else {}
+    if not MODEL.startswith(_NO_EFFORT):
+        output_config = {**output_config, "effort": _EFFORT}
+    if output_config:
+        kwargs["output_config"] = output_config
     response = get_client().messages.create(
         model=MODEL,
-        max_tokens=max_tokens,
+        max_tokens=max_tokens + _THINKING_ROOM,
         messages=[{"role": "user", "content": user}],
         **kwargs,
     )
     logger.info(
-        "%s token usage: %d in + %d out",
-        label,
-        response.usage.input_tokens,
-        response.usage.output_tokens,
+        "%s token usage: %d in + %d out", label, response.usage.input_tokens, response.usage.output_tokens,
     )
-    if response.stop_reason == "max_tokens":
-        logger.warning("%s response hit max_tokens=%d and was truncated.", label, max_tokens)
-    return response.content[0].text
+    reason = response.stop_reason
+    if reason == "schema_enforcement_failed":
+        raise _SchemaMismatch(reason)
+    if reason == "refusal":
+        raise LLMResponseError(f"{label}: Claude declined to answer this request.")
+    if reason not in ("end_turn", "stop_sequence"):
+        raise LLMResponseError(f"{label}: the answer was cut off ({reason}), so it was discarded.")
+    text = "".join(block.text for block in response.content if block.type == "text").strip()
+    if not text:
+        raise LLMResponseError(f"{label}: Claude returned no text.")
+    return text
+
+
+def call_claude(system: str | None, user: str, *, max_tokens: int = 2048, label: str = "LLM") -> str:
+    """Ask Claude for text.
+
+    Args:
+        system: System prompt, or None to send no system prompt.
+        user: User message content. Wrap outside text with utils.untrusted.outside();
+            the rule that goes with it is added here.
+        max_tokens: Room for the answer. Room for thinking is added to it.
+        label: Short name used in logs and error messages.
+
+    Raises:
+        LLMResponseError: If the answer is truncated, refused or empty.
+    """
+    return _create(system, user, max_tokens, label, {})
+
+
+def call_structured(system: str | None, user: str, schema: type[T], *, max_tokens: int = 2048, label: str = "LLM") -> T:
+    """Ask Claude for data matching a pydantic model, enforced by the API and checked again here.
+
+    The schema guarantees shape, not truth: quotes still need verify_quote and
+    figures still come from code.
+
+    Raises:
+        LLMResponseError: If the answer is truncated, refused, or off-schema twice.
+        LLMConfigError: If the configured model does not support schemas.
+    """
+    output_format = {"type": "json_schema", "schema": anthropic.transform_schema(schema)}
+    for attempt in (1, 2):
+        try:
+            return schema.model_validate_json(_create(system, user, max_tokens, label, {"format": output_format}))
+        except (_SchemaMismatch, ValidationError):
+            logger.warning("%s: answer %d of 2 did not match the schema.", label, attempt)
+        except anthropic.BadRequestError as exc:
+            if re.search(r"output_config|output format|structured output|json_schema", str(exc), re.IGNORECASE):
+                raise LLMConfigError(
+                    f"The model '{MODEL}' does not accept this request. Set ANTHROPIC_MODEL to a model "
+                    f"with structured outputs, or leave it empty for the default. ({exc})"
+                ) from exc
+            raise
+    raise LLMResponseError(f"{label}: Claude's answer did not match the expected format twice.")
+
+
+def provenance(*prompts: str) -> dict[str, str]:
+    """Model and prompt version to store with a result. The version changes with the prompt text."""
+    digest = hashlib.sha256("\0".join(prompts).encode("utf-8")).hexdigest()
+    return {"model": MODEL, "prompt_version": digest[:10]}
 
 
 # "73%", "12 percent", "45 enterprise customers" — claims about the data, unlike
@@ -161,56 +223,3 @@ def drop_unsupported_statistics(text: object, prompt: str) -> str:
     if len(kept) < len(sentences):
         logger.warning("Removed %d sentence(s) with figures not in the data.", len(sentences) - len(kept))
     return " ".join(kept)
-
-
-def strip_code_fences(text: str) -> str:
-    """Remove a wrapping ```…``` markdown fence that models sometimes emit."""
-    text = text.strip()
-    if text.startswith("```"):
-        lines = text.splitlines()
-        if len(lines) > 2:
-            text = "\n".join(lines[1:-1])
-    return text
-
-
-def parse_json_object(
-    raw: str,
-    *,
-    context: str,
-    repair: Callable[[str], str] | None = None,
-) -> dict:
-    """Parse an LLM response as a JSON object, optionally with one repair attempt.
-
-    Args:
-        raw: Raw model output.
-        context: Human-readable description for log and error messages.
-        repair: Optional callable that receives the broken text and returns a
-            corrected version (typically a second LLM call).
-
-    Returns:
-        Parsed dict.
-
-    Raises:
-        ValueError: If the text (and the repaired text, when repair is given)
-            is not a valid JSON object.
-    """
-    text = strip_code_fences(raw)
-    candidates = [lambda: text]
-    if repair is not None:
-        candidates.append(lambda: strip_code_fences(repair(text)))
-
-    last_exc: Exception | None = None
-    for attempt, get_text in enumerate(candidates):
-        if attempt:
-            logger.warning("%s: JSON parse failed — attempting repair.", context)
-        try:
-            data = json.loads(get_text())
-        except json.JSONDecodeError as exc:
-            last_exc = exc
-            continue
-        if isinstance(data, dict):
-            return data
-        last_exc = TypeError(f"expected a JSON object, got {type(data).__name__}")
-
-    logger.error("%s: could not parse JSON. Raw: %.500s", context, raw)
-    raise ValueError(f"Failed to parse {context} JSON") from last_exc

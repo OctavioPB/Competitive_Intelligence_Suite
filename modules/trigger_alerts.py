@@ -16,6 +16,7 @@ from modules.evidence_stats import (
 from modules.market_signals import hiring_signal_items, latest_pricing_change
 from modules.review_population import compare_periods
 from utils.llm import call_claude
+from utils.untrusted import outside
 
 logger = logging.getLogger(__name__)
 
@@ -273,7 +274,7 @@ def _call_claude_outreach(alert: Alert) -> str:
         f"for this situation:\n\n"
         f"Competitor: {alert.competitor}\n"
         f"Signal type: {alert.trigger_type}\n"
-        f"Evidence: {alert.evidence_summary}\n\n"
+        f"Evidence: {outside(alert.evidence_summary, 'evidence')}\n\n"
         f"Be empathetic, reference the specific situation, and include a soft call to action. "
         f"Return only the email body — no subject line, no greeting salutation."
     )

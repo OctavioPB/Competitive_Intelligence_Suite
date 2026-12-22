@@ -48,7 +48,9 @@ built by `scripts/seed_demo_db.py`; databases are git-ignored.
 - **Scrapers:** a blocked source raises `ScrapingError` and ingestion carries on with
   the others. Do not add anti-bot evasion (stealth flags, captcha solving, fake
   fingerprints) — G2 and Capterra are reported as blocked by design.
-- **Claude calls** go through `utils/llm.py` (`call_claude`, `parse_json_object`).
+- **Claude calls** go through `utils/llm.py`: `call_claude` for text, `call_structured` with a
+  pydantic model for data. Wrap reviews, posts, headlines and pages with
+  `utils.untrusted.outside()`; a call that reads them gets no tool that can write or send.
 - **Reading rows for JSON:** use `database.db.query_rows` (NULL stays None). `query_df`
   turns all-NULL columns into NaN, which is truthy and breaks JSON responses.
 - **Alerts and leads keep state** in `alert_history` / `prospect_leads`; never reset a

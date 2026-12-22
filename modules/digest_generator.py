@@ -5,15 +5,13 @@ import logging
 import os
 from datetime import datetime, timezone
 
+from pydantic import BaseModel, Field
+
 from database.db import execute, query_df
 from modules.evidence_stats import DECLINING, INSUFFICIENT, RISING
 from modules.review_population import COMPLAINT, IN_CURRENT, NAMED_TOPIC, compare_periods, window_params
-from utils.llm import (
-    REPAIR_SYSTEM_PROMPT,
-    call_claude,
-    drop_unsupported_statistics,
-    parse_json_object,
-)
+from utils.llm import call_structured, drop_unsupported_statistics, provenance
+from utils.untrusted import outside
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +20,7 @@ _WINDOW_DAYS = 30
 # ── SQL ───────────────────────────────────────────────────────────────────────
 
 # The window anchors on the competitor's latest review rather than today's date, so
-# the digest stays meaningful on fixture/demo data (see README, decision #2).
+# the digest stays meaningful on fixture/demo data (docs/ENGINEERING_DECISIONS.md, decision 2).
 _TOP_PAIN_SQL = f"""
     SELECT topic_label, COUNT(*) AS cnt
     FROM processed_reviews
@@ -46,25 +44,6 @@ You are a B2B revenue intelligence analyst writing a Monday morning brief for a 
 VP of Sales. You receive a structured snapshot of competitive data across multiple \
 competitors and must synthesise it into an executive digest.
 
-Return ONLY valid JSON. No markdown fences. No preamble. Schema:
-
-{
-  "overall_theme": "<1 sentence — the single most important competitive story this week>",
-  "per_competitor": [
-    {
-      "name": "<competitor name>",
-      "summary": "<2 sentence narrative of this competitor's competitive status>",
-      "action_bullets": [
-        "<concrete action the sales team should take — start with a verb>",
-        "<second action>",
-        "<third action>"
-      ]
-    }
-  ],
-  "top_alert": "<1-sentence description of the most urgent alert this week, or null>",
-  "top_lead": "<1-sentence description of the highest-urgency prospect lead, or null>"
-}
-
 Rules:
 - overall_theme must be opinionated and specific — not generic
 - action_bullets must be concrete and actionable (e.g. "Lead with TCO comparison against Salesforce's latest pricing change")
@@ -73,6 +52,20 @@ change and "insufficient_data" means too few reviews to tell: do not describe ei
 - Use only figures that appear in the data below; never estimate or invent one
 - If no alert or lead data, use null
 """
+
+
+class _CompetitorBrief(BaseModel):
+    name: str
+    summary: str = Field(description="2 sentence narrative of this competitor's competitive status")
+    action_bullets: list[str] = Field(description="3 concrete actions for the sales team, each starting with a verb")
+
+
+class DigestDraft(BaseModel):
+    overall_theme: str = Field(description="1 sentence: the most important competitive story this week")
+    per_competitor: list[_CompetitorBrief]
+    top_alert: str | None = Field(description="1 sentence on the most urgent alert this week, or null")
+    top_lead: str | None = Field(description="1 sentence on the highest-urgency prospect lead, or null")
+
 
 _USER_PROMPT_TEMPLATE = """\
 Generate a competitive intelligence digest for this week.
@@ -84,7 +77,7 @@ ALERTS THIS WEEK: {alert_summary}
 
 TOP PROSPECT LEAD: {lead_summary}
 
-Generate the digest JSON now.
+Write the digest now.
 """
 
 
@@ -114,7 +107,7 @@ def _fact_lines(name: str, facts: dict) -> str:
         f"  {name}:\n"
         f"    sentiment_signal: {facts['sentiment_signal']}"
         + (f" (change {delta:+.3f})" if delta is not None and facts["sentiment_signal"] != INSUFFICIENT else "")
-        + f"\n    top_pain_point: {facts['top_pain']}"
+        + f"\n    top_pain_point: {outside(facts['top_pain'], 'topic')}"
     )
 
 
@@ -130,16 +123,8 @@ def _brief(name: str, facts: dict, draft: dict, prompt: str) -> dict:
     }
 
 
-def _call_claude(system: str, user: str) -> str:
-    return call_claude(system, user, max_tokens=2048, label="Digest")
-
-
-def _parse_digest(raw: str) -> dict:
-    return parse_json_object(
-        raw,
-        context="digest",
-        repair=lambda text: _call_claude(REPAIR_SYSTEM_PROMPT, text),
-    )
+def _call_claude(system: str, user: str) -> dict:
+    return call_structured(system, user, DigestDraft, label="Digest").model_dump()
 
 
 def _demo_top_lead() -> str | None:
@@ -256,12 +241,11 @@ def generate_digest(competitor_names: list[str]) -> dict:
     user_prompt = _USER_PROMPT_TEMPLATE.format(
         competitor_lines="\n".join(_fact_lines(name, f) for name, f in facts.items()),
         alert_summary=alert_summary,
-        lead_summary=top_lead_raw or "none",
+        lead_summary=outside(top_lead_raw, "post") if top_lead_raw else "none",
     )
 
     logger.info("Generating digest for %d competitors ...", len(competitor_names))
-    raw    = _call_claude(_SYSTEM_PROMPT, user_prompt)
-    draft  = _parse_digest(raw)
+    draft  = _call_claude(_SYSTEM_PROMPT, user_prompt)
 
     entries = draft.get("per_competitor")
     drafts = {
@@ -269,6 +253,7 @@ def generate_digest(competitor_names: list[str]) -> dict:
     }
     digest = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_by": provenance(_SYSTEM_PROMPT, _USER_PROMPT_TEMPLATE),
         "overall_theme": drop_unsupported_statistics(draft.get("overall_theme"), user_prompt),
         "per_competitor": [_brief(name, f, drafts.get(name, {}), user_prompt) for name, f in facts.items()],
         # The model may reword an alert or lead, but cannot create one.

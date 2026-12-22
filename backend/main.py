@@ -37,7 +37,7 @@ from backend.routers import (
 )
 from database.db import init_schema
 from modules.auth import COOKIE_NAME, user_for_token
-from utils.llm import LLMConfigError
+from utils.llm import LLMConfigError, LLMResponseError
 
 logger = logging.getLogger(__name__)
 
@@ -98,6 +98,11 @@ app.add_middleware(
 @app.exception_handler(LLMConfigError)
 async def _llm_not_configured(_: Request, exc: LLMConfigError):
     return JSONResponse(status_code=503, content={"detail": str(exc)})
+
+
+@app.exception_handler(LLMResponseError)
+async def _llm_unusable_answer(_: Request, exc: LLMResponseError):
+    return JSONResponse(status_code=502, content={"detail": f"{exc} Try again."})
 
 
 @app.exception_handler(anthropic.APIError)

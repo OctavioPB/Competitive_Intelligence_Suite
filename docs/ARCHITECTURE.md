@@ -118,10 +118,12 @@ rivalsense/
 ├── scripts/
 │   ├── seed_demo_db.py        # Generates rivalsense_demo.db
 │   ├── create_user.py         # Create an account / reset a password from the server
+│   ├── check_claude.py        # Sends each prompt once with a real key (manual, costs money)
 │   └── check_live_sources.py  # Hits every real source once (weekly Live sources workflow)
 │
 ├── utils/
-│   ├── llm.py                 # Claude client, retry, JSON parse/repair (shared by all LLM modules)
+│   ├── llm.py                 # The only path to Claude: retries, text and schema-enforced calls
+│   ├── untrusted.py           # Marks reviews, posts and headlines as outside text in prompts
 │   └── embeddings.py          # Process-wide sentence-transformer singleton
 │
 ├── database/
@@ -137,6 +139,7 @@ rivalsense/
     ├── test_workflow.py        # 17 tests (alert history, Slack de-dup, pipeline, what changed, compare)
     ├── test_platform.py        # 28 tests (auth, settings, win/loss, Ask RivalSense)
     ├── test_pipeline.py        # 21 tests
+    ├── test_llm.py             # 23 tests (unusable answers, schemas, outside text)
     ├── test_evidence.py        # 32 tests (false-alarm rates, verified quotes, computed figures)
     └── test_modules.py         # 43 tests (all modules)
 ```
