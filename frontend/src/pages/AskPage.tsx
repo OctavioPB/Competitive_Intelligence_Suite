@@ -78,7 +78,7 @@ const SEARCH_LABEL = { semantic: 'by meaning', hybrid: 'by meaning and keywords'
 function methodText(r: AskAnswer): string {
   if (r.method === 'none') return ''
   if (r.method === 'whole') return `Read all ${r.reviews_read} reviews and headlines in scope`
-  return `Read the ${r.reviews_read} best matches, found ${SEARCH_LABEL[r.method]}`
+  return `${r.mode === 'claude' ? 'Read the' : 'The'} ${r.reviews_read} best matches, found ${SEARCH_LABEL[r.method]}`
 }
 
 function AssistantMessage({ result }: { result: AskAnswer }) {

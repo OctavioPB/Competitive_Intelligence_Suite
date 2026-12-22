@@ -301,7 +301,7 @@ export default function TriggerAlertsPage() {
           </h1>
           <p style={{ fontFamily: 'var(--fb)', fontSize: 13, color: 'rgba(255,255,255,0.45)', maxWidth: 560 }}>
             Real-time competitor vulnerability signals — sentiment drops, negative
-            news, review spikes, pricing changes and hiring waves — with
+            news, review spikes, pricing and product changes, hiring waves — with
             pre-drafted outreach ready to send. Every alert is kept with its status,
             so an ongoing signal is reported once, not every day.
           </p>
@@ -338,7 +338,7 @@ export default function TriggerAlertsPage() {
           {view === 'active' && !loading && alerts.length > 0 && (
             <>
               {/* KPIs */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}>
                 <KpiCard label="Active Alerts" value={String(live.length)}
                          sub={isDemoScenario ? 'demo scenario (not stored)' : `${newCount} new · ${counts.dismissed} dismissed`} />
                 <KpiCard label="Sentiment Drops" value={String(count('sentiment_drop'))} sub="competitors declining" valueColor="var(--status-red)" />
@@ -346,6 +346,8 @@ export default function TriggerAlertsPage() {
                 <KpiCard label="Review Spikes" value={String(count('review_spike'))} sub="unusual volume" valueColor="var(--gold)" />
                 <KpiCard label="Pricing Changes" value={String(count('pricing_change'))} sub="pricing pages edited" valueColor="var(--status-green)" />
                 <KpiCard label="Hiring Signals" value={String(count('hiring_signal'))} sub="support / integration waves" />
+                <KpiCard label="Product Changes" value={String(count('product_change'))} sub="product pages edited" valueColor="var(--status-purple)" />
+                <KpiCard label="Stale Battlecards" value={String(count('battlecard_stale'))} sub="claims to check" valueColor="var(--status-orange)" />
               </div>
 
               {/* Alert feed */}
