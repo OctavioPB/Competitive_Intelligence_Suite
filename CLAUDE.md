@@ -7,7 +7,7 @@ architecture; this file is the short list of rules.
 ## Commands
 
 ```bash
-pytest                         # 201 tests, ~40 s — no network, no real API calls
+pytest                         # 312 tests, ~90 s — no network, no real API calls
 ruff check .                   # rules in ruff.toml (bugs only, no style)
 cd frontend && npm run build   # strict tsc + vite build
 python scripts/check_live_sources.py   # hits the real websites; not part of CI on PRs
@@ -40,6 +40,8 @@ built by `scripts/seed_demo_db.py`; databases are git-ignored.
   SQL, file names or prompts. SQL is always parameterised.
 - **Time windows anchor on the latest stored date** (`MAX(date)` per competitor), not
   on today, so fixture data behaves like live data.
+- **Quality claims** about sentiment, topics or Ask need `scripts/run_eval.py` on labelled real reviews.
+  Never commit review text; `evaluation/labels/` holds hashes and positions only.
 - **Counting reviews:** build SQL from `modules/review_population.py` (`CUSTOMER_REVIEW`,
   `COMPLAINT`, `IN_CURRENT`…) and compare periods with `compare_periods`. Anything called
   rising, falling or a spike must come from `modules/evidence_stats.py`.

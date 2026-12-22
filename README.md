@@ -66,7 +66,7 @@ Python · FastAPI · React · TypeScript · SQLite · BERTopic · sentence-trans
 
 ## Status and limits
 
-- Working prototype with 201 automated tests. One database serves one client.
+- Working prototype with 312 automated tests. One database serves one client.
 - G2 and Capterra block automated access. RivalSense detects this and skips them instead of working around it.
 - CRM sync with HubSpot and Salesforce has been tested against simulated services only.
 

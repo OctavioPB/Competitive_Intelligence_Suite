@@ -6,10 +6,20 @@
 
 ```bash
 pytest tests/ -v
-# 201 tests, ~40 seconds
+# 312 tests, ~90 seconds
 ```
 
 Tests use fixture-based mock data throughout. No real API calls are made, and every test runs against its own empty SQLite file (`tests/conftest.py`), so results never depend on your local database. Patch targets for lazy imports use the source module path (e.g. `outputs.slack_webhook.post_message`), not the calling module path.
+
+### Checks that need a person
+
+These cost money or reach real sites, so neither `pytest` nor CI runs them:
+
+| Command | When |
+|---|---|
+| `python scripts/check_claude.py` | After changing a prompt, a schema or the model. Paid; asks first |
+| `python scripts/run_eval.py …` | Before adopting a prompt, model or search method. Needs labelled reviews ([ADR 0006](adr/0006-quality-evaluation-set.md)); `opinions` and `ask` are paid and ask first |
+| `python scripts/check_live_sources.py` | After adding a source or a product page |
 
 ### Continuous integration
 

@@ -247,6 +247,33 @@ CREATE TABLE IF NOT EXISTS battlecard_usage (
 
 CREATE INDEX IF NOT EXISTS idx_deals_comp ON deals(competitor_name, closed_on);
 
+-- One row per opinion in a review (ADR 0007). Filled only by scripts/extract_opinions.py;
+-- no page reads it until the evaluation in ADR 0006 supports the switch.
+CREATE TABLE IF NOT EXISTS review_opinions (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    review_id      INTEGER NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
+    aspect         TEXT    NOT NULL,                -- a key of modules.winloss.CATEGORIES
+    sub_aspect     TEXT,
+    polarity       INTEGER NOT NULL,                -- -1 | 0 | 1
+    kind           TEXT    NOT NULL,                -- complaint | praise | wish | switch | comparison
+    other_product  TEXT,
+    direction      TEXT,                            -- from | to | better | worse
+    quote          TEXT    NOT NULL,                -- verified part of the review
+    is_synthetic   INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS idx_opinions_review ON review_opinions(review_id);
+
+-- Which reviews were read, including those without any opinion.
+CREATE TABLE IF NOT EXISTS review_opinion_runs (
+    review_id      INTEGER PRIMARY KEY REFERENCES reviews(id) ON DELETE CASCADE,
+    text_hash      TEXT    NOT NULL,
+    model          TEXT    NOT NULL,
+    prompt_version TEXT    NOT NULL,
+    rejected       INTEGER NOT NULL,                -- opinions dropped because the quote is not in the review
+    processed_at   TEXT    NOT NULL
+);
+
 -- Keyword index over processed_reviews.review_text, kept in step by triggers.
 -- Never use INSERT OR REPLACE on processed_reviews: it skips the delete trigger.
 CREATE VIRTUAL TABLE IF NOT EXISTS review_fts USING fts5(

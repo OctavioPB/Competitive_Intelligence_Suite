@@ -116,13 +116,15 @@ def get_client() -> anthropic.Anthropic:
 
 
 @retry_with_backoff
-def _send(system: str | None, messages: list[dict[str, Any]], max_tokens: int, label: str, **extra: Any) -> Any:
+def _send(system: str | None, messages: list[dict[str, Any]], max_tokens: int, label: str, *,
+          model: str | None = None, **extra: Any) -> Any:
     """One request. Returns a response that finished normally, or stopped to call a tool we offered."""
+    model = model or MODEL
     kwargs: dict[str, Any] = {**extra, **({"system": system} if system else {})}
-    if not MODEL.startswith(_NO_EFFORT):
+    if not model.startswith(_NO_EFFORT):
         kwargs["output_config"] = {**kwargs.get("output_config", {}), "effort": _EFFORT}
     response = get_client().messages.create(
-        model=MODEL, max_tokens=max_tokens + _THINKING_ROOM, messages=messages, **kwargs,
+        model=model, max_tokens=max_tokens + _THINKING_ROOM, messages=messages, **kwargs,
     )
     logger.info(
         "%s token usage: %d in + %d out", label, response.usage.input_tokens, response.usage.output_tokens,
@@ -144,11 +146,12 @@ def _text(response: Any, label: str) -> str:
     return text
 
 
-def _create(system: str | None, user: str, max_tokens: int, label: str, output_config: dict[str, Any]) -> str:
+def _create(system: str | None, user: str, max_tokens: int, label: str, output_config: dict[str, Any],
+            model: str | None = None) -> str:
     if contains_outside_text(user):
         system = f"{system}\n\n{RULE}" if system else RULE
     extra = {"output_config": output_config} if output_config else {}
-    return _text(_send(system, [{"role": "user", "content": user}], max_tokens, label, **extra), label)
+    return _text(_send(system, [{"role": "user", "content": user}], max_tokens, label, model=model, **extra), label)
 
 
 def call_with_tools(
@@ -218,11 +221,12 @@ def call_claude(system: str | None, user: str, *, max_tokens: int = 2048, label:
     return _create(system, user, max_tokens, label, {})
 
 
-def call_structured(system: str | None, user: str, schema: type[T], *, max_tokens: int = 2048, label: str = "LLM") -> T:
+def call_structured(system: str | None, user: str, schema: type[T], *, max_tokens: int = 2048, label: str = "LLM",
+                    model: str | None = None) -> T:
     """Ask Claude for data matching a pydantic model, enforced by the API and checked again here.
 
     The schema guarantees shape, not truth: quotes still need verify_quote and
-    figures still come from code.
+    figures still come from code. ``model`` overrides MODEL, to compare models.
 
     Raises:
         LLMResponseError: If the answer is truncated, refused, or off-schema twice.
@@ -231,23 +235,23 @@ def call_structured(system: str | None, user: str, schema: type[T], *, max_token
     output_format = {"type": "json_schema", "schema": anthropic.transform_schema(schema)}
     for attempt in (1, 2):
         try:
-            return schema.model_validate_json(_create(system, user, max_tokens, label, {"format": output_format}))
+            return schema.model_validate_json(_create(system, user, max_tokens, label, {"format": output_format}, model))
         except (_SchemaMismatch, ValidationError):
             logger.warning("%s: answer %d of 2 did not match the schema.", label, attempt)
         except anthropic.BadRequestError as exc:
             if re.search(r"output_config|output format|structured output|json_schema", str(exc), re.IGNORECASE):
                 raise LLMConfigError(
-                    f"The model '{MODEL}' does not accept this request. Set ANTHROPIC_MODEL to a model "
+                    f"The model '{model or MODEL}' does not accept this request. Set ANTHROPIC_MODEL to a model "
                     f"with structured outputs, or leave it empty for the default. ({exc})"
                 ) from exc
             raise
     raise LLMResponseError(f"{label}: Claude's answer did not match the expected format twice.")
 
 
-def provenance(*prompts: str) -> dict[str, str]:
+def provenance(*prompts: str, model: str | None = None) -> dict[str, str]:
     """Model and prompt version to store with a result. The version changes with the prompt text."""
     digest = hashlib.sha256("\0".join(prompts).encode("utf-8")).hexdigest()
-    return {"model": MODEL, "prompt_version": digest[:10]}
+    return {"model": model or MODEL, "prompt_version": digest[:10]}
 
 
 # "73%", "12 percent", "45 enterprise customers" — claims about the data, unlike

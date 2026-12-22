@@ -11,16 +11,16 @@ These records turn [RESEARCH.md](../RESEARCH.md) into decisions the code can fol
 | [0003](0003-statistical-evidence-for-trends-and-alerts.md) | Trends and alerts must pass a statistical test | **Accepted** | 1 | – |
 | [0004](0004-metrics-computed-in-code.md) | Code computes every metric, over a stated population | **Accepted** | 1 | 0003 |
 | [0005](0005-structured-llm-responses.md) | Use schema-enforced responses and read them by block type | **Accepted**, live check pending | 1 | – |
-| [0006](0006-quality-evaluation-set.md) | Measure output quality on labelled real reviews | Proposed | 2 | – |
-| [0007](0007-aspect-level-opinions.md) | Store opinions per aspect, on a shared taxonomy | Proposed | 2 | 0001, 0005, 0006 |
+| [0006](0006-quality-evaluation-set.md) | Measure output quality on labelled real reviews | **Accepted**, reviews still to be labelled | 2 | – |
+| [0007](0007-aspect-level-opinions.md) | Store opinions per aspect, on a shared taxonomy | Proposed: extractor built, switched off | 2 | 0001, 0005, 0006 |
 | [0008](0008-ask-retrieval-modes.md) | Ask picks SQL, whole-corpus or hybrid search | **Accepted**, hybrid search waits for 0006 | 2 | 0006 |
 | [0009](0009-untrusted-text-boundary.md) | Text from outside never triggers an action | **Accepted** | 1 | – |
 | [0010](0010-read-only-mcp-server.md) | Offer a read-only MCP server over the existing API | **Accepted** | 3 | 0001, 0009 |
 | [0011](0011-product-change-snapshots.md) | Watch product pages with snapshots; flag stale battlecards | **Accepted**, no real page checked yet | 3 | 0009 |
-| [0012](0012-switching-map.md) | Build the switching map only if enough comparisons exist | Proposed | 3 | 0007 |
+| [0012](0012-switching-map.md) | Build the switching map only if enough comparisons exist | Proposed, waits for 0007 | 3 | 0007 |
 | [0013](0013-measure-win-loss-impact.md) | Record who gave each deal reason, and measure battlecard impact | **Accepted**, 6 and 7 wait for deals | 3 | – |
-| [0014](0014-event-impact-estimates.md) | Report event impact as an estimate against controls | Proposed | 4 | 0004, 0007 |
-| [0015](0015-ai-visibility-tracking.md) | Track AI-assistant visibility with a fixed question panel | Proposed | 4 | – |
+| [0014](0014-event-impact-estimates.md) | Report event impact as an estimate against controls | Proposed, waits for data | 4 | 0004, 0007 |
+| [0015](0015-ai-visibility-tracking.md) | Track AI-assistant visibility with a fixed question panel | Proposed, needs a budget | 4 | – |
 | [0016](0016-learned-lead-scoring.md) | Learn lead scores from outcomes once there are enough | Step 1 **accepted** | 4 | 0002 |
 | [0017](0017-techniques-not-adopted.md) | Techniques we will not adopt | **Accepted** | – | – |
 

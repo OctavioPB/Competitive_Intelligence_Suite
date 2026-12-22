@@ -1,6 +1,6 @@
 # 0007: Store opinions per aspect, on a shared taxonomy
 
-- **Status:** Proposed. Adoption depends on the evaluation below.
+- **Status:** Proposed. The extractor is built and switched off; adoption depends on the evaluation below
 - **Date:** 2026-12-21
 - **Research:** [2.1](../RESEARCH.md#21-aspect-level-opinion-extraction)
 - **Replaces if accepted:** part of [engineering decision 6](../ENGINEERING_DECISIONS.md) ("Claude API used only for generation")
@@ -49,3 +49,13 @@ Compare a small and a larger model, and take the cheaper one unless the larger i
 - The evaluation result is recorded in this ADR.
 - "Great pipeline view, but support takes a week" produces one positive and one negative opinion.
 - Reprocessing a review never duplicates its opinions.
+
+## Implementation notes
+
+- **No page uses it.** `modules/opinions.py` and `scripts/extract_opinions.py` can fill `review_opinions`, so that the comparison with the current pipeline is possible. The go or no-go rule above is printed by `scripts/run_eval.py opinions`.
+- **To decide:** label the reviews ([0006](0006-quality-evaluation-set.md)), run the evaluation with a small and a larger model on the tuning split, then once on the final split. Record the result here.
+- **The taxonomy is the Win/Loss list in code,** shared with deals. Storing it in the database and editing it in Settings waits for adoption, because every change means reprocessing.
+- **Also waiting for adoption:** suggesting new aspects from "other", moving modules over, and the Batch API. At about $2 for 10,000 reviews with a small model, half price does not justify a second code path yet.
+- **A review is read again** when its text, the model or the prompt changes, so the table never mixes two methods for long. Reviews without any opinion are remembered too.
+- **Quotes may be as short as 8 characters here,** against 20 on battlecards. "Great UI" is an opinion, but not a quote worth showing.
+- **Only customer reviews are read,** not news.

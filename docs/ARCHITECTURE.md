@@ -83,6 +83,7 @@ rivalsense/
 │   ├── winloss.py                 # Deals and the deal-reason vs review-complaint cross-check
 │   ├── ask.py                     # Whole corpus or search, cited answers, checks on the answer
 │   ├── review_counts.py           # Fixed counting queries Claude may call
+│   ├── opinions.py                # One row per opinion in a review (ADR 0007, switched off)
 │   ├── battlecard_usage.py        # Opt-in log of which card version was opened
 │   ├── pain_point_radar.py        # M01
 │   ├── sentiment_timeline.py      # M02
@@ -123,6 +124,11 @@ rivalsense/
 ├── scheduler/
 │   └── jobs.py                # APScheduler: daily scrape, market signals, alert check (new alerts only), weekly digest
 │
+├── evaluation/
+│   ├── GUIDELINES.md          # How to label reviews and write questions
+│   ├── labels.py              # Sampling, spreadsheet in and out, labels without review text
+│   └── scoring.py             # F1, intervals, agreement, corrected shares
+│
 ├── mcp_server/
 │   └── rivalsense_mcp.py      # Read-only MCP server; runs on the user's machine
 │
@@ -135,12 +141,14 @@ rivalsense/
 ├── utils/
 │   ├── llm.py                 # The only path to Claude: retries, text and schema-enforced calls
 │   ├── untrusted.py           # Marks reviews, posts and headlines as outside text in prompts
+│   ├── llm_cost.py            # Price estimate shown before a script spends money
 │   └── embeddings.py          # Process-wide sentence-transformer singleton
 │
 ├── database/
 │   ├── schema.sql             # reviews, processed_reviews, digests, pricing_snapshots, page_snapshots,
 │   │                          # job_postings, alert_history, prospect_leads, lead_stage_history, competitors, own_features,
-│   │                          # users, sessions, api_tokens, deals, battlecard_usage, review_embeddings, review_fts (keyword index)
+│   │                          # users, sessions, api_tokens, deals, battlecard_usage, review_embeddings, review_fts (keyword index),
+│   │                          # review_opinions, review_opinion_runs
 │   └── db.py                  # SQLite helpers (query_df, query_rows, execute, executemany)
 │
 └── tests/
@@ -152,6 +160,7 @@ rivalsense/
     ├── test_pipeline.py        # 21 tests
     ├── test_leads.py           # 17 tests (sources, CSV import, retention, stage history)
     ├── test_ask.py            # 22 tests (counting queries, whole corpus, search, answer checks)
+    ├── test_evaluation.py     # 20 tests (opinion extraction, labels, scores, the eval script)
     ├── test_mcp.py            # 9 tests (access tokens, allowed routes, MCP tools)
     ├── test_product_changes.py # 13 tests (page snapshots, classification, stale battlecards)
     ├── test_winloss.py         # 9 tests (reason source, win-rate range, battlecard usage)
