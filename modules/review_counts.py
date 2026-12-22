@@ -7,6 +7,7 @@ comes with a plain description that the page shows under the answer.
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 import anthropic
@@ -167,7 +168,7 @@ def compare_competitors(args: CompareCompetitors) -> tuple[dict[str, Any], str]:
 
 
 def _round(value: float | None) -> float | None:
-    return None if value is None or value != value else round(float(value), 2)
+    return None if value is None or math.isnan(value) else round(float(value), 2)
 
 
 _QUERIES = {

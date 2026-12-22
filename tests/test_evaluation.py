@@ -183,7 +183,7 @@ def test_corrected_share_covers_the_truth_and_is_tighter_than_labels_alone():
     for _ in range(200):
         truth = rng.random(1080) < 0.30
         model = np.where(truth, rng.random(1080) < 0.95, rng.random(1080) < 0.15)     # says 39%, not 30%
-        estimate, (low, high) = scoring.corrected_share(truth[:80], model[:80], model[80:])
+        _, (low, high) = scoring.corrected_share(truth[:80], model[:80], model[80:])
         covered += low <= 0.30 <= high
         width.append(high - low)
         plain.append(2 * 1.96 * truth[:80].std(ddof=1) / 80**0.5)
