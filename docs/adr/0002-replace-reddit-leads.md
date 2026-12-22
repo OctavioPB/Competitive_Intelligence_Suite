@@ -1,6 +1,6 @@
 # 0002: Replace Reddit prospecting with first-party leads
 
-- **Status:** Proposed. Needs the owner's answers below.
+- **Status:** Accepted (2026-12-21). CRM reader not built.
 - **Date:** 2026-12-21
 - **Research:** [1.2](../RESEARCH.md#12-reddit-access-is-ending)
 
@@ -46,3 +46,19 @@ Leads currently use `post_url` as their primary key. First-party leads have none
 - With Reddit returning errors, the page says the source is unavailable.
 - A CSV import creates leads that go through the existing stages.
 - After migration, every existing lead keeps its stage and note.
+
+## Implementation notes
+
+The owner's questions were still open. These defaults were chosen on 2026-12-21, and each can be changed later:
+
+- **No Reddit agreement is assumed.** Reddit stays off until `REDDIT_COMMERCIAL_AGREEMENT=true` is set. The switch covers both lead scans and Reddit reviews, because the same terms apply to both.
+- **No paid agreement is recommended** until someone has used the import and still misses Reddit.
+- **CSV import comes first, and no CRM is read yet.** Every CRM can export a CSV, so no choice between HubSpot and Salesforce was needed.
+- **Live mode never shows sample leads.** Before, a scan without credentials wrote five sample leads into the live pipeline. It now returns an error with the reason. Demo mode still uses the samples.
+- **The import matches on `external_id`,** or on account plus competitor when there is none. Notes are imported once. After that they belong to the rep. Rows with a problem are listed with the reason, and the rest are imported.
+- **Dates must be YYYY-MM-DD.** `03/04/2026` means different days in different countries, so it is rejected and not guessed.
+- **Urgency of an imported account** depends on how soon it renews: 0.9 within 30 days, 0.7 within 90, 0.5 within 180, 0.2 later, 0.3 with no date and 0.1 once past. These steps are a guess, like the Reddit score. [0016](0016-learned-lead-scoring.md) covers replacing them.
+- **Reddit text and usernames are deleted 30 days** after a scan last found the post (`REDDIT_RETENTION_DAYS`). Reddit's allowed period could not be confirmed, so check it against the agreement.
+- **Imported accounts are not pushed to the CRM,** and their notes never reach a prompt.
+
+**Not covered:** the retention rule applies to leads. Reddit posts already stored as reviews are not deleted.

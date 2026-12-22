@@ -11,7 +11,7 @@
 | M03 | **Feature Wish Miner** | Extracts feature requests from reviews, clusters semantically, flags gaps your product already covers |
 | M04 | **Battlecard Generator** | Claude-powered objection handler + pitch per competitor, with quotes and figures checked against stored reviews; exported as PDF/Markdown |
 | M05 | **Trigger Alerts** | Detects sentiment drops, negative news, review spikes, pricing-page changes and hiring waves; drafts outreach with one click |
-| M06 | **Hot Prospect Finder** | Scans Reddit for switching-intent posts, scores urgency, enriches leads with company signals |
+| M06 | **Hot Prospect Finder** | Ranks accounts that use a competitor. Import open opportunities as CSV (soonest renewal first); Reddit posts are an optional source that needs an agreement |
 | M07 | **Churn Intelligence** | Sorts what unhappy reviewers complain about into 5 categories, with counted shares, trends and verified quotes |
 | M08 | **Intelligence Digest** | Claude-synthesised weekly executive brief across all competitors — one page, three action bullets each |
 | M09 | **Outreach Composer** | Generates personalised email, LinkedIn DM, and cold call bullets from a prospect's complaint |

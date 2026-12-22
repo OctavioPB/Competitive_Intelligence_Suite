@@ -22,6 +22,7 @@ class LeadIn(BaseModel):
     company_signals: list[str] = []
     suggested_angle: str = Field("", max_length=2000)
     is_synthetic: bool = False
+    source: str = "reddit"
 
 
 class PushRequest(BaseModel):

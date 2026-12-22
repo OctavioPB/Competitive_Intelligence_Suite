@@ -71,12 +71,17 @@ CREATE TABLE IF NOT EXISTS alert_history (
 CREATE INDEX IF NOT EXISTS idx_alerts_lookup ON alert_history(competitor_name, trigger_type, dedupe_key, last_seen);
 CREATE INDEX IF NOT EXISTS idx_alerts_status ON alert_history(status, last_seen);
 
--- Hot Prospect leads kept across scans, with where each one stands.
+-- Leads kept across scans and imports, with where each one stands. A lead is
+-- identified by its source and that source's own id (post URL, opportunity id).
 CREATE TABLE IF NOT EXISTS prospect_leads (
-    post_url          TEXT    PRIMARY KEY,
-    username          TEXT    NOT NULL,
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    source            TEXT    NOT NULL,             -- reddit | import
+    external_id       TEXT    NOT NULL,
+    post_url          TEXT,
+    username          TEXT    NOT NULL,             -- post author, or account name for imports
     competitor_name   TEXT,
-    created_at        TEXT,                         -- when the Reddit post was written
+    created_at        TEXT,                         -- when the post was written
+    renewal_date      TEXT,                         -- imports: ISO date the current contract ends
     urgency_score     REAL    NOT NULL DEFAULT 0,
     complaint_summary TEXT,
     company_signals   TEXT,                         -- JSON list
@@ -86,8 +91,20 @@ CREATE TABLE IF NOT EXISTS prospect_leads (
     first_seen        TEXT    NOT NULL,
     last_seen         TEXT    NOT NULL,
     status_changed_at TEXT,
-    is_synthetic      INTEGER NOT NULL DEFAULT 0
+    is_synthetic      INTEGER NOT NULL DEFAULT 0,
+    UNIQUE (source, external_id)
 );
+
+-- Every stage a lead has been in. Lead scoring will learn from it (ADR 0016).
+CREATE TABLE IF NOT EXISTS lead_stage_history (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    lead_id    INTEGER NOT NULL REFERENCES prospect_leads(id) ON DELETE CASCADE,
+    stage      TEXT    NOT NULL,
+    changed_at TEXT    NOT NULL,                    -- ISO UTC
+    changed_by TEXT                                 -- user e-mail; NULL = found by a scan
+);
+
+CREATE INDEX IF NOT EXISTS idx_stage_history_lead ON lead_stage_history(lead_id, changed_at);
 
 CREATE INDEX IF NOT EXISTS idx_leads_status ON prospect_leads(status, urgency_score);
 

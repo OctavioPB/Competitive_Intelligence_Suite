@@ -37,6 +37,7 @@ from backend.routers import (
 )
 from database.db import init_schema
 from modules.auth import COOKIE_NAME, user_for_token
+from modules.prospect_pipeline import remove_expired_post_text
 from utils.llm import LLMConfigError, LLMResponseError
 
 logger = logging.getLogger(__name__)
@@ -54,6 +55,7 @@ async def lifespan(_: FastAPI):
     # Idempotent (IF NOT EXISTS): guarantees tables added after a DB was first
     # created — e.g. `digests` — exist, so writes are not silently dropped.
     init_schema()
+    remove_expired_post_text()
 
     # Background scraping / alerting is opt-in; it also stays off in DEMO_MODE.
     if os.getenv("ENABLE_SCHEDULER", "false").lower() == "true":

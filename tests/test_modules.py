@@ -800,12 +800,14 @@ class TestHotProspectFinder:
         assert isinstance(result["company_signals"], list)
         assert "Salesforce" in result["suggested_angle"] or "pricing" in result["suggested_angle"]
 
-    def test_scan_reddit_raises_without_credentials(self, monkeypatch) -> None:
-        """scan_reddit() must raise RuntimeError when Reddit credentials are absent."""
+    def test_scan_reddit_needs_permission_and_credentials(self, monkeypatch) -> None:
         from modules.hot_prospect_finder import scan_reddit
+        from modules.lead_sources import SourceUnavailableError
 
-        monkeypatch.delenv("REDDIT_CLIENT_ID", raising=False)
-        monkeypatch.delenv("REDDIT_CLIENT_SECRET", raising=False)
-
-        with pytest.raises(RuntimeError, match="REDDIT_CLIENT_ID"):
+        monkeypatch.setenv("REDDIT_CLIENT_ID", "")
+        monkeypatch.delenv("REDDIT_COMMERCIAL_AGREEMENT", raising=False)
+        with pytest.raises(SourceUnavailableError, match="agreement"):
+            scan_reddit(["Salesforce"], ["CRM"])
+        monkeypatch.setenv("REDDIT_COMMERCIAL_AGREEMENT", "true")
+        with pytest.raises(SourceUnavailableError, match="REDDIT_CLIENT_ID"):
             scan_reddit(["Salesforce"], ["CRM"])

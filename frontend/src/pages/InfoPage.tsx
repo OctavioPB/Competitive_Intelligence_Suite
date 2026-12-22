@@ -37,7 +37,7 @@ const MODULE_LIST = [
   },
   {
     name: 'Hot Prospect Finder',
-    desc: 'Surfaces Reddit users actively expressing switching intent from competitors. Each lead is enriched with a complaint summary, company signals, and a suggested outreach angle.',
+    desc: 'Keeps accounts that use a competitor in one pipeline. Import your open opportunities and see the soonest renewals first. Public posts are an optional extra source.',
   },
 ]
 
@@ -451,12 +451,12 @@ export default function InfoPage() {
                     {
                       module: 'modules/trigger_alerts.py',
                       fn: 'check_triggers(competitor_list)',
-                      desc: 'Runs three detectors per competitor: sentiment delta < -0.5 in last 7 days, negative keyword in recent news, and 2× review spike vs 30-day baseline.',
+                      desc: 'Checks each competitor for a sentiment drop or review spike that passes a statistical test, negative news, pricing changes and hiring waves.',
                     },
                     {
-                      module: 'modules/hot_prospect_finder.py',
-                      fn: 'scan_reddit() + enrich_lead()',
-                      desc: 'Uses PRAW to search subreddits for switching-intent phrases. Scores each post on a 0–1 urgency scale and enriches with complaint summary and outreach angle.',
+                      module: 'modules/lead_sources.py',
+                      fn: 'parse_accounts() + upsert_leads()',
+                      desc: 'Reads a CSV of open opportunities, explains rejected rows, and stores the rest with an urgency based on the renewal date. Importing again never changes a stage or note.',
                     },
                   ].map((m) => (
                     <div key={m.module} style={card}>

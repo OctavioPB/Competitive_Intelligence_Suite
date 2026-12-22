@@ -341,10 +341,17 @@ export interface OutreachBundle {
   call_bullets:  string[]
 }
 
+export type LeadSource = 'reddit' | 'import'
+
 export interface Lead {
+  /** null when the lead could not be stored. */
+  id: number | null
+  source: LeadSource
+  /** Post author, or the account name for imported opportunities. */
   username: string
   post_url: string
   created_at: string
+  renewal_date?: string | null
   competitor_name: string
   urgency_score: number
   complaint_summary: string
@@ -359,6 +366,15 @@ export interface Lead {
 }
 
 export type LeadStage = 'new' | 'contacted' | 'replied' | 'opportunity' | 'dismissed'
+
+export interface LeadSources {
+  reddit: { available: boolean; reason: string | null }
+}
+
+export interface ImportResult {
+  imported: number
+  rejected: { row: number; account: string; reason: string }[]
+}
 
 export interface Pipeline {
   stages: { id: LeadStage; label: string; count: number }[]
@@ -688,12 +704,14 @@ export const api = {
   prospects: {
     demo: () => request<Lead[]>('/prospects/demo'),
     scan: () => request<Lead[]>('/prospects/scan', { method: 'POST' }),
+    sources: () => request<LeadSources>('/prospects/sources'),
+    importCsv: (csv: string) => request<ImportResult>('/prospects/import', json('POST', { csv })),
     pipeline: (includeDismissed = false) =>
       request<Pipeline>(`/prospects/pipeline${includeDismissed ? '?include_dismissed=true' : ''}`),
-    setStage: (postUrl: string, status: LeadStage, note?: string) =>
+    setStage: (id: number, status: LeadStage, note?: string) =>
       request<Lead>('/prospects/stage', {
         method: 'POST',
-        body:   JSON.stringify({ post_url: postUrl, status, note: note ?? null }),
+        body:   JSON.stringify({ id, status, note: note ?? null }),
       }),
   },
 

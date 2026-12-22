@@ -69,6 +69,7 @@ rivalsense/
 │   ├── review_evidence.py         # Reviews behind a pain point / month + data-provenance stats
 │   ├── market_signals.py          # M10 — pricing diffs, role classification, hiring signals
 │   ├── alert_history.py           # Stored alerts with status; de-duplicates ongoing signals
+│   ├── lead_sources.py            # Where leads come from: CSV import, Reddit permission check
 │   ├── prospect_pipeline.py       # Leads kept across scans with a pipeline stage and note
 │   ├── change_tracker.py          # What changed: review windows, battlecard + digest diffs
 │   ├── competitor_compare.py      # All competitors side by side
@@ -81,7 +82,7 @@ rivalsense/
 │   ├── feature_wish_miner.py      # M03
 │   ├── battlecard_generator.py    # M04 — Claude API
 │   ├── trigger_alerts.py          # M05 — Claude API (optional)
-│   ├── hot_prospect_finder.py     # M06 — PRAW
+│   ├── hot_prospect_finder.py     # M06 — optional Reddit scan, urgency score
 │   ├── churn_reason_intelligence.py # M07 — Claude API
 │   ├── digest_generator.py        # M08 — Claude API
 │   └── outreach_composer.py       # M09 — Claude API
@@ -128,7 +129,7 @@ rivalsense/
 │
 ├── database/
 │   ├── schema.sql             # reviews, processed_reviews, digests, pricing_snapshots, job_postings,
-│   │                          # alert_history, prospect_leads, competitors, own_features,
+│   │                          # alert_history, prospect_leads, lead_stage_history, competitors, own_features,
 │   │                          # users, sessions, deals, review_embeddings
 │   └── db.py                  # SQLite helpers (query_df, query_rows, execute, executemany)
 │
@@ -139,6 +140,7 @@ rivalsense/
     ├── test_workflow.py        # 17 tests (alert history, Slack de-dup, pipeline, what changed, compare)
     ├── test_platform.py        # 28 tests (auth, settings, win/loss, Ask RivalSense)
     ├── test_pipeline.py        # 21 tests
+    ├── test_leads.py           # 17 tests (sources, CSV import, retention, stage history)
     ├── test_llm.py             # 23 tests (unusable answers, schemas, outside text)
     ├── test_evidence.py        # 32 tests (false-alarm rates, verified quotes, computed figures)
     └── test_modules.py         # 43 tests (all modules)

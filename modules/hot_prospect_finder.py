@@ -2,11 +2,13 @@
 
 import logging
 import os
+import re
 import time
 from datetime import datetime, timezone
 
 import pandas as pd
 
+from modules.lead_sources import require_reddit, SourceUnavailableError
 from pipeline.sentiment import score_sentiment
 
 logger = logging.getLogger(__name__)
@@ -24,6 +26,13 @@ _SWITCHING_PHRASES = [
     "frustrated with",
 ]
 
+# "leaving a review" is not leaving the product.
+_SWITCHING_RE = re.compile(
+    r"\b(?:" + "|".join(re.escape(p) for p in _SWITCHING_PHRASES) + r")\b"
+    r"(?!\s+(?:(?:an?|the|this|my|our|some)\s+)?(?:\w+\s+)?(?:reviews?|comments?|feedback|notes?|messages?|ratings?)\b)",
+    re.IGNORECASE,
+)
+
 _REDDIT_COLUMNS = [
     "source", "post_id", "username", "post_text",
     "post_url", "created_at", "competitor_name",
@@ -34,8 +43,8 @@ _REDDIT_COLUMNS = [
 def scan_reddit(competitor_list: list[str], subreddits: list[str]) -> pd.DataFrame:
     """Search subreddits for posts expressing intent to switch from a competitor.
 
-    Requires REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET in the environment.
-    Raises RuntimeError if credentials are missing (caller should fall back to fixtures).
+    Raises SourceUnavailableError when Reddit may not be used, is not configured,
+    or refuses every search. An empty result therefore means nothing was found.
 
     Args:
         competitor_list: Competitor names to search for.
@@ -45,25 +54,20 @@ def scan_reddit(competitor_list: list[str], subreddits: list[str]) -> pd.DataFra
         DataFrame with columns: source, post_id, username, post_text, post_url,
         created_at, competitor_name, upvotes, num_comments.
     """
+    require_reddit()
+
     import praw
 
-    client_id = os.getenv("REDDIT_CLIENT_ID", "")
-    client_secret = os.getenv("REDDIT_CLIENT_SECRET", "")
-    user_agent = os.getenv("REDDIT_USER_AGENT", "RivalSense/1.0 (competitive intelligence)")
-
-    if not (client_id and client_secret):
-        raise RuntimeError(
-            "REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET must be set to use scan_reddit()."
-        )
-
     reddit = praw.Reddit(
-        client_id=client_id,
-        client_secret=client_secret,
-        user_agent=user_agent,
+        client_id=os.getenv("REDDIT_CLIENT_ID"),
+        client_secret=os.getenv("REDDIT_CLIENT_SECRET"),
+        user_agent=os.getenv("REDDIT_USER_AGENT", "RivalSense/1.0 (competitive intelligence)"),
         read_only=True,
     )
 
     rows: list[dict] = []
+    worked = 0
+    last_error: Exception | None = None
     for subreddit_name in subreddits:
         subreddit = reddit.subreddit(subreddit_name)
         for competitor in competitor_list:
@@ -91,13 +95,17 @@ def scan_reddit(competitor_list: list[str], subreddits: list[str]) -> pd.DataFra
                             "num_comments": submission.num_comments,
                         }
                     )
+                worked += 1
                 time.sleep(1)  # respect Reddit rate limits
             except Exception as exc:  # noqa: BLE001
+                last_error = exc
                 logger.warning(
                     "Reddit search failed for r/%s + %s: %s",
                     subreddit_name, competitor, exc,
                 )
 
+    if last_error is not None and not worked:
+        raise SourceUnavailableError(f"Reddit refused every search ({last_error}).") from last_error
     if not rows:
         return pd.DataFrame(columns=_REDDIT_COLUMNS)
 
@@ -122,10 +130,8 @@ def score_urgency(post: dict) -> float:
     """
     score = 0.0
 
-    text_lower = str(post.get("post_text", "")).lower()
-
     # +0.4: explicit switching-intent phrase
-    if any(phrase in text_lower for phrase in _SWITCHING_PHRASES):
+    if _SWITCHING_RE.search(str(post.get("post_text", ""))):
         score += 0.4
 
     # +0.3 / +0.15: negative sentiment
@@ -155,6 +161,20 @@ def score_urgency(post: dict) -> float:
     return min(1.0, round(score, 3))
 
 
+def angle_for(competitor: str) -> str:
+    """Opening angle tied to the competitor's top pain point. Uses no text from the lead."""
+    from modules.pain_point_radar import get_pain_points
+
+    pain_df = get_pain_points(competitor, top_n=1)
+    if pain_df.empty:
+        return f"Ask what they would change about {competitor}: there are too few reviews to suggest an angle."
+    top_pain = pain_df.iloc[0]["topic_label"].replace("_", " ")
+    return (
+        f"Reference {competitor}'s known friction with {top_pain} — "
+        f"position your product as the direct fix."
+    )
+
+
 def enrich_lead(lead: dict) -> dict:
     """Add complaint_summary, company_signals, and suggested_angle to a lead.
 
@@ -168,8 +188,6 @@ def enrich_lead(lead: dict) -> dict:
         complaint_summary (str), company_signals (list[str]),
         suggested_angle (str), sentiment_score (float).
     """
-    from modules.pain_point_radar import get_pain_points
-
     text = str(lead.get("post_text", ""))
     competitor = str(lead.get("competitor_name", ""))
 
@@ -211,19 +229,7 @@ def enrich_lead(lead: dict) -> dict:
         if len(company_signals) >= 5:
             break
 
-    # suggested_angle: tied to competitor's top pain point
-    pain_df = get_pain_points(competitor, top_n=1)
-    if not pain_df.empty:
-        top_pain = pain_df.iloc[0]["topic_label"].replace("_", " ")
-        suggested_angle = (
-            f"Reference {competitor}'s known friction with {top_pain} — "
-            f"position your product as the direct fix."
-        )
-    else:
-        suggested_angle = (
-            f"Emphasise how users switching from {competitor} report a notably "
-            f"smoother experience with your product."
-        )
+    suggested_angle = angle_for(competitor)
 
     return {
         **lead,

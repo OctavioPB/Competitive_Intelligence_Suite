@@ -7,7 +7,7 @@ These records turn [RESEARCH.md](../RESEARCH.md) into decisions the code can fol
 | ADR | Decision | Status | Stage | Depends on |
 |---|---|---|---|---|
 | [0001](0001-verified-quotes-only.md) | Show a customer quote only if code finds it in a stored review | **Accepted** | 1 | – |
-| [0002](0002-replace-reddit-leads.md) | Replace Reddit prospecting with first-party leads | Proposed | 1 | Owner's answer on Reddit terms |
+| [0002](0002-replace-reddit-leads.md) | Replace Reddit prospecting with first-party leads | **Accepted**, CRM reader not built | 1 | Owner's answer on Reddit terms |
 | [0003](0003-statistical-evidence-for-trends-and-alerts.md) | Trends and alerts must pass a statistical test | **Accepted** | 1 | – |
 | [0004](0004-metrics-computed-in-code.md) | Code computes every metric, over a stated population | **Accepted** | 1 | 0003 |
 | [0005](0005-structured-llm-responses.md) | Use schema-enforced responses and read them by block type | **Accepted**, live check pending | 1 | – |
@@ -21,7 +21,7 @@ These records turn [RESEARCH.md](../RESEARCH.md) into decisions the code can fol
 | [0013](0013-measure-win-loss-impact.md) | Record who gave each deal reason, and measure battlecard impact | Proposed | 3 | – |
 | [0014](0014-event-impact-estimates.md) | Report event impact as an estimate against controls | Proposed | 4 | 0004, 0007 |
 | [0015](0015-ai-visibility-tracking.md) | Track AI-assistant visibility with a fixed question panel | Proposed | 4 | – |
-| [0016](0016-learned-lead-scoring.md) | Learn lead scores from outcomes once there are enough | Proposed | 4 | 0002 |
+| [0016](0016-learned-lead-scoring.md) | Learn lead scores from outcomes once there are enough | Step 1 **accepted** | 4 | 0002 |
 | [0017](0017-techniques-not-adopted.md) | Techniques we will not adopt | Proposed | – | – |
 
 **Earlier decisions affected.** 0005 replaced the repair call in [engineering decision 7](../ENGINEERING_DECISIONS.md). 0007 and 0008 would replace decision 6 ("Claude API used only for generation"). Update that file when the code changes, not before.

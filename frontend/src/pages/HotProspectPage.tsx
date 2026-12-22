@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../services/api'
-import type { CrmStatus, CrmTarget, Lead, LeadStage, Pipeline } from '../services/api'
+import type { CrmStatus, CrmTarget, ImportResult, Lead, LeadSources, LeadStage, Pipeline } from '../services/api'
 import type { Page } from '../App'
 import Eyebrow from '../components/Eyebrow'
 import Spinner from '../components/Spinner'
@@ -43,12 +43,14 @@ function StageCell({ lead, onSaved, onError }: {
   const [saving, setSaving] = useState(false)
   useEffect(() => setNote(lead.note ?? ''), [lead.note])
 
-  if (!lead.status) return <span style={{ fontFamily: 'var(--fb)', fontSize: 11, color: 'var(--mid)' }}>—</span>
+  const { id } = lead
+  if (!lead.status || id === null) return <span style={{ fontFamily: 'var(--fb)', fontSize: 11, color: 'var(--mid)' }}>—</span>
 
   function save(status: LeadStage, newNote?: string) {
+    if (id === null) return
     setSaving(true)
     api.prospects
-      .setStage(lead.post_url, status, newNote)
+      .setStage(id, status, newNote)
       .then(onSaved)
       .catch((err) => onError(errorMessage(err, 'Could not update the lead.')))
       .finally(() => setSaving(false))
@@ -148,7 +150,7 @@ export default function HotProspectPage({ onNavigate }: { onNavigate?: (p: Page)
   }, [])
 
   // ── Pipeline ──────────────────────────────────────────────────────────────
-  const [view, setView] = useState<'scan' | 'pipeline'>('scan')
+  const [view, setView] = useState<'scan' | 'pipeline'>('pipeline')
   const [pipeline, setPipeline] = useState<Pipeline | null>(null)
   const [stageFilter, setStageFilter] = useState<LeadStage | 'all'>('all')
 
@@ -158,7 +160,7 @@ export default function HotProspectPage({ onNavigate }: { onNavigate?: (p: Page)
   useEffect(() => { loadPipeline() }, [loadPipeline])
 
   function handleStageSaved(updated: Lead) {
-    setLeads((list) => list.map((l) => (l.post_url === updated.post_url ? { ...l, ...updated } : l)))
+    setLeads((list) => list.map((l) => (l.id !== null && l.id === updated.id ? { ...l, ...updated } : l)))
     loadPipeline()
   }
 
@@ -168,13 +170,36 @@ export default function HotProspectPage({ onNavigate }: { onNavigate?: (p: Page)
   const shown = view === 'scan' ? leads : pipelineLeads
   const pipelineTotal = pipeline?.stages.reduce((n, st) => n + st.count, 0) ?? 0
 
-  const realLeads = shown.filter((l) => !l.is_synthetic)
+  // Imported accounts came from the CRM side, so they are not sent back.
+  const realLeads = shown.filter((l) => !l.is_synthetic && l.source !== 'import')
+
+  // ── Sources ───────────────────────────────────────────────────────────────
+  const [sources, setSources] = useState<LeadSources | null>(null)
+  const [imported, setImported] = useState<ImportResult | null>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
+  useEffect(() => { api.prospects.sources().then(setSources).catch(() => {/* scan reports the error */}) }, [])
+
+  async function handleImport(file: File) {
+    setLoading(true)
+    setImported(null)
+    try {
+      const result = await api.prospects.importCsv(await file.text())
+      setImported(result)
+      setView('pipeline')
+      setStageFilter('all')
+      await loadPipeline()
+    } catch (err) {
+      showToast(errorMessage(err, 'Could not import the file.'), 'error')
+    } finally {
+      setLoading(false)
+    }
+  }
 
   function crmDisabledReason(target: CrmTarget): string | null {
     if (!crm) return 'Checking CRM configuration…'
     if (crm.demo_mode) return 'Disabled in demo mode: these are sample leads'
     if (!crm[target]) return CRM_ENV_HINT[target]
-    if (realLeads.length === 0) return 'Only sample leads loaded: nothing to send'
+    if (realLeads.length === 0) return 'Nothing to send: sample leads and imported accounts are not sent'
     return null
   }
 
@@ -229,7 +254,9 @@ export default function HotProspectPage({ onNavigate }: { onNavigate?: (p: Page)
   function handleDownloadCSV() {
     if (shown.length === 0) return
     const headers = [
-      'username',
+      'source',
+      'who',
+      'renewal_date',
       'post_url',
       'created_at',
       'competitor_name',
@@ -243,7 +270,9 @@ export default function HotProspectPage({ onNavigate }: { onNavigate?: (p: Page)
     const rows = shown.map((l) =>
       // Every field is scraped, user-authored text — quote and neutralise all of them.
       [
+        l.source,
         l.username,
+        l.renewal_date ?? '',
         l.post_url,
         l.created_at,
         l.competitor_name,
@@ -294,8 +323,8 @@ export default function HotProspectPage({ onNavigate }: { onNavigate?: (p: Page)
               maxWidth: 560,
             }}
           >
-            Reddit users actively expressing intent to switch from competitors —
-            ranked by urgency and enriched with suggested outreach angles.
+            Accounts that use a competitor and could switch: your open opportunities, soonest
+            renewal first, plus public posts where a source allows it.
           </p>
         </div>
       </div>
@@ -314,7 +343,27 @@ export default function HotProspectPage({ onNavigate }: { onNavigate?: (p: Page)
         >
           {/* Controls */}
           <div style={{ display: 'flex', gap: 12 }}>
-            <button style={btnNavy} onClick={handleScan} disabled={loading}>
+            <button style={btnNavy} onClick={() => fileInput.current?.click()} disabled={loading}>
+              Import accounts (CSV)
+            </button>
+            <input
+              ref={fileInput}
+              type="file"
+              accept=".csv,text/csv"
+              aria-label="CSV file with accounts"
+              style={{ display: 'none' }}
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                e.target.value = ''          // so the same file can be chosen again
+                if (file) void handleImport(file)
+              }}
+            />
+            <button
+              style={{ ...btnNavy, opacity: sources?.reddit.available === false ? 0.45 : 1 }}
+              onClick={handleScan}
+              disabled={loading || sources?.reddit.available === false}
+              title={sources?.reddit.reason ?? undefined}
+            >
               Scan Reddit
             </button>
             <button style={btnGold} onClick={handleDemo} disabled={loading}>
@@ -339,6 +388,27 @@ export default function HotProspectPage({ onNavigate }: { onNavigate?: (p: Page)
             ))}
           </div>
 
+          {sources?.reddit.available === false && (
+            <div style={{ fontFamily: 'var(--fb)', fontSize: 12, color: 'var(--mid)' }}>{sources.reddit.reason}</div>
+          )}
+
+          {imported && (
+            <div role="status" style={{ fontFamily: 'var(--fb)', fontSize: 13, color: 'var(--dark)', padding: '14px 18px', backgroundColor: 'var(--white)', borderRadius: 'var(--radius-md)', border: '1px solid var(--primary-10)' }}>
+              <strong>{imported.imported} account(s) imported.</strong>
+              {imported.rejected.length > 0 && (
+                <>
+                  {' '}{imported.rejected.length} row(s) skipped:
+                  <ul style={{ margin: '6px 0 0 18px' }}>
+                    {imported.rejected.slice(0, 10).map((r) => (
+                      <li key={r.row}>Row {r.row}{r.account ? ` (${r.account})` : ''}: {r.reason}</li>
+                    ))}
+                    {imported.rejected.length > 10 && <li>and {imported.rejected.length - 10} more</li>}
+                  </ul>
+                </>
+              )}
+            </div>
+          )}
+
           {view === 'pipeline' && pipeline && (
             <StageFunnel stages={pipeline.stages} active={stageFilter} onSelect={setStageFilter} />
           )}
@@ -350,7 +420,7 @@ export default function HotProspectPage({ onNavigate }: { onNavigate?: (p: Page)
           {!loading && view === 'pipeline' && shown.length === 0 && (
             <div style={{ fontFamily: 'var(--fb)', fontSize: 13, color: 'var(--mid)', padding: 24, backgroundColor: 'var(--white)', borderRadius: 'var(--radius-md)', border: '1px solid var(--primary-10)' }}>
               {pipelineTotal === 0
-                ? 'The pipeline is empty. Every lead a scan finds is kept here with its stage.'
+                ? 'The pipeline is empty. Import a CSV with the columns account and competitor, and optionally renewal_date (YYYY-MM-DD), notes and external_id.'
                 : 'No leads in this stage.'}
             </div>
           )}
@@ -367,9 +437,8 @@ export default function HotProspectPage({ onNavigate }: { onNavigate?: (p: Page)
                 border: '1px solid var(--primary-10)',
               }}
             >
-              No leads loaded yet. Click <strong>Scan Reddit</strong> for live
-              data or <strong>Load Demo Leads</strong> to preview fixture
-              prospects.
+              No scan results. Scanned and imported leads are kept in the <strong>Pipeline</strong> view.
+              <strong> Load Demo Leads</strong> shows sample prospects.
             </div>
           )}
 
@@ -420,7 +489,7 @@ export default function HotProspectPage({ onNavigate }: { onNavigate?: (p: Page)
                     marginBottom: 20,
                   }}
                 >
-                  Switching-intent leads ranked by <em style={{ fontStyle: 'italic', color: 'var(--gold)' }}>urgency</em>
+                  Leads ranked by <em style={{ fontStyle: 'italic', color: 'var(--gold)' }}>urgency</em>
                 </h2>
                 <div
                   style={{
@@ -433,7 +502,7 @@ export default function HotProspectPage({ onNavigate }: { onNavigate?: (p: Page)
                   <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                     <thead>
                       <tr style={{ backgroundColor: 'var(--primary)' }}>
-                        <th style={thStyle}>User</th>
+                        <th style={thStyle}>Who</th>
                         <th style={thStyle}>Complaint</th>
                         <th style={thStyle}>Company Signals</th>
                         <th style={thStyle}>Angle</th>
@@ -451,7 +520,7 @@ export default function HotProspectPage({ onNavigate }: { onNavigate?: (p: Page)
                         const badge = urgencyBadgeProps(lead.urgency_score)
                         return (
                           <tr
-                            key={lead.post_url || lead.username + i}
+                            key={lead.id ?? lead.post_url}
                             style={{
                               backgroundColor:
                                 i % 2 === 0 ? 'var(--white)' : 'rgba(0,51,102,0.02)',
@@ -482,7 +551,9 @@ export default function HotProspectPage({ onNavigate }: { onNavigate?: (p: Page)
                                   color: 'var(--mid)',
                                 }}
                               >
-                                {lead.created_at}
+                                {lead.source === 'import'
+                                  ? `${lead.competitor_name} · ${lead.renewal_date ? `renews ${lead.renewal_date}` : 'no renewal date'}`
+                                  : lead.created_at}
                               </div>
                             </td>
                             <td
@@ -496,7 +567,7 @@ export default function HotProspectPage({ onNavigate }: { onNavigate?: (p: Page)
                                 maxWidth: 260,
                               }}
                             >
-                              {lead.complaint_summary.slice(0, 100)}
+                              {lead.complaint_summary.slice(0, 100) || '—'}
                             </td>
                             <td
                               style={{
@@ -542,15 +613,15 @@ export default function HotProspectPage({ onNavigate }: { onNavigate?: (p: Page)
                               }}
                             >
                               <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'center' }}>
-                                <a
+                                {lead.post_url && <a
                                   href={lead.post_url}
                                   target="_blank"
                                   rel="noreferrer"
                                   style={{ color: 'var(--primary)', fontFamily: 'var(--fb)', fontSize: 12, textDecoration: 'none' }}
                                 >
                                   View
-                                </a>
-                                {onNavigate && (
+                                </a>}
+                                {onNavigate && lead.complaint_summary && (
                                   <button
                                     onClick={() => handleCompose(lead)}
                                     style={{

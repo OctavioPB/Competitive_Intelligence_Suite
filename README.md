@@ -26,7 +26,7 @@ The best arguments against a competitor are already public, in its customers' re
 | **Sentiment Timeline** | 18 months of customer sentiment, with news events overlaid |
 | **Battlecards** | AI-written objection handling and pitch per competitor, exportable to PDF |
 | **Trigger alerts** | Sentiment drops, negative news, price changes and hiring waves, also in Slack |
-| **Hot prospects** | People publicly discussing a switch, ranked by urgency and tracked through stages |
+| **Hot prospects** | Your open opportunities against each competitor, soonest renewal first and tracked through stages |
 | **Ask RivalSense** | Questions answered from stored reviews, with each answer citing its sources |
 | **Win / loss log** | Why deals are won or lost, compared with what reviews say |
 

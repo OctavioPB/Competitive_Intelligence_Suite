@@ -129,15 +129,15 @@ class TestProspectPipeline:
 
         result = upsert_leads([_LEAD])
         assert result[0]["status"] == "new"
-        set_stage(_LEAD["post_url"], "contacted", "Emailed Monday")
+        set_stage(result[0]["id"], "contacted", "Emailed Monday")
         again = upsert_leads([{**_LEAD, "urgency_score": 0.9}])[0]
         assert (again["status"], again["note"], again["urgency_score"]) == ("contacted", "Emailed Monday", 0.9)
 
     def test_pipeline_counts_and_dismissed(self, db):
         from modules.prospect_pipeline import get_pipeline, set_stage, upsert_leads
 
-        upsert_leads([_LEAD, {**_LEAD, "username": "u2", "post_url": "https://reddit.com/x/2"}])
-        set_stage("https://reddit.com/x/2", "dismissed")
+        _, second = upsert_leads([_LEAD, {**_LEAD, "username": "u2", "post_url": "https://reddit.com/x/2"}])
+        set_stage(second["id"], "dismissed")
         pipe = get_pipeline()
         assert {s["id"]: s["count"] for s in pipe["stages"]}["dismissed"] == 1
         assert [lead["username"] for lead in pipe["leads"]] == ["u1"]
@@ -148,9 +148,9 @@ class TestProspectPipeline:
         from modules.prospect_pipeline import UnknownLeadError, set_stage
 
         with pytest.raises(ValueError):
-            set_stage("x", "won")
+            set_stage(1, "won")
         with pytest.raises(UnknownLeadError):
-            set_stage("https://nowhere", "contacted")
+            set_stage(999, "contacted")
 
 
 # ── What changed ──────────────────────────────────────────────────────────────
@@ -284,9 +284,9 @@ class TestApis:
 
         leads = client.get("/api/prospects/demo").json()
         assert all(lead["status"] == "new" for lead in leads)
-        moved = client.post("/api/prospects/stage", json={"post_url": leads[0]["post_url"], "status": "replied"})
+        moved = client.post("/api/prospects/stage", json={"id": leads[0]["id"], "status": "replied"})
         assert moved.json()["status"] == "replied"
-        result = client.post("/api/prospects/stage", json={"post_url": "https://x", "status": "replied"})
+        result = client.post("/api/prospects/stage", json={"id": 999, "status": "replied"})
         assert result.status_code == 404
         assert client.get("/api/prospects/pipeline").json()["stages"][2] == {"id": "replied", "label": "Replied", "count": 1}
 

@@ -94,7 +94,7 @@ Live ingestion falls back to fixture reviews when a scraper is blocked, so every
 ### 13. Exports go where the sales team works
 
 - **Battlecard PDF.** `GET /api/battlecard/export` renders the cached battlecard. With weasyprint (Linux/macOS, or Windows + GTK) the server returns a PDF; otherwise it returns the same branded page as print-ready HTML and the UI opens the browser's print dialog ("Save as PDF"), so the button works on every machine.
-- **CRM sync.** `POST /api/crm/push` creates the selected Prospects in HubSpot (a lead-stage Contact plus a Note with complaint, urgency and suggested angle) or Salesforce (a Lead). Reddit leads have no e-mail, so the post URL — stored in the standard Website field — is the de-duplication key: re-sending a lead never creates a second record. Sample leads are never sent: the push is refused in demo mode, and the server drops any lead whose URL belongs to the built-in fixtures, whatever flag the browser sends.
+- **CRM sync.** `POST /api/crm/push` creates the selected Prospects in HubSpot (a lead-stage Contact plus a Note with complaint, urgency and suggested angle) or Salesforce (a Lead). Leads found in public posts have no e-mail, so the post URL — stored in the standard Website field — is the de-duplication key: re-sending a lead never creates a second record. Sample leads are never sent: the push is refused in demo mode, and the server drops any lead whose URL belongs to the built-in fixtures, whatever flag the browser sends.
 
 ### 14. Market signals beyond reviews
 
@@ -108,7 +108,7 @@ G2 (DataDome) and Capterra (Cloudflare) serve a challenge page to both plain req
 
 ### 16. Alerts and leads have memory
 
-`check_triggers` recomputes alerts from the data on every scan, which is right for detection but wrong for a workflow: the scheduler used to post the same sentiment drop to Slack every day it lasted. `alert_history` now stores each detection. A detection with the same competitor, type and `dedupe_key` (a headline, a price-change date, "support" vs "integrations" hiring) seen within the last 7 days updates the existing row; anything else is a new alert. The daily job sends only rows never notified — and marks nothing as notified while `SLACK_WEBHOOK_URL` is unset, so configuring Slack later still delivers them. Statuses (new / seen / dismissed) survive re-scans; a dismissed alert comes back only as a new episode after a week without the signal. Prospect leads work the same way, keyed by post URL: a re-scan refreshes urgency and summary but never the stage or note a rep set.
+`check_triggers` recomputes alerts from the data on every scan, which is right for detection but wrong for a workflow: the scheduler used to post the same sentiment drop to Slack every day it lasted. `alert_history` now stores each detection. A detection with the same competitor, type and `dedupe_key` (a headline, a price-change date, "support" vs "integrations" hiring) seen within the last 7 days updates the existing row; anything else is a new alert. The daily job sends only rows never notified — and marks nothing as notified while `SLACK_WEBHOOK_URL` is unset, so configuring Slack later still delivers them. Statuses (new / seen / dismissed) survive re-scans; a dismissed alert comes back only as a new episode after a week without the signal. Leads work the same way, keyed by source and the source's own id: seeing a lead again refreshes its data but never the stage or note a rep set, and every stage change is kept.
 
 ### 17. BERTopic minimum data requirement
 
@@ -142,7 +142,7 @@ Reviews, posts and headlines may contain instructions aimed at the model. `utils
 | **Monthly timeline is not mix-adjusted** | Period comparisons hold the source mix fixed; the 18-month curve is a plain monthly average, so a blocked source can move it. |
 | **Reviewers are not customers** | Shares are of reviewers who complained, not of customers or churned accounts. |
 | **BERTopic minimum** | Topic labels show as `insufficient_data` below 100 reviews per competitor. |
-| **Reddit API** | Free tier: 100 req/min, 1,000 posts/query. Sufficient for prototype, not for production monitoring. |
+| **Reddit is off by default** | Its terms are reported to require written approval for commercial use. Set `REDDIT_COMMERCIAL_AGREEMENT=true` only with an agreement ([ADR 0002](adr/0002-replace-reddit-leads.md)). |
 | **SQLite concurrency** | Single writer. Migrate to PostgreSQL via `DATABASE_URL` for multi-user production. |
 | **Exposing the app** | Sign-in is built in, but serve it behind HTTPS (set `COOKIE_SECURE=true`) and create the first admin before opening the port. There is no password-reset email: admins reset passwords in Settings or with `scripts/create_user.py --reset`. |
 | **One client per database** | Competitors, features, users and data live in one SQLite file. Serving several clients means one deployment (or `DATABASE_URL`) per client. |
