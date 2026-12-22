@@ -2,9 +2,9 @@
 
 Combines everything the app already stores but never compared:
 
-* reviews: volume, sentiment and rating this window vs the one before, and
-  which pain-point topics appeared, rose or faded (anchored on the latest
-  review date, like every other windowed query);
+* reviews: volume, sentiment and rating this window vs the one before (same
+  source mix in both), and which complaint topics appeared, rose or faded by
+  more than chance explains (anchored on the latest review date);
 * battlecards: the newest dated version vs the one before it — pitch,
   objections and feature gaps added or removed;
 * digests: the latest stored digest vs the previous one for this competitor;
@@ -23,37 +23,31 @@ from typing import Any
 import pandas as pd
 
 from database.db import query_df
+from modules.evidence_stats import (
+    DECLINING,
+    INSUFFICIENT,
+    RISING,
+    SPIKE_ALPHA,
+    STABLE,
+    classify_trends,
+    spike_pvalue,
+)
+from modules.review_population import (
+    COMPLAINT,
+    IN_CURRENT,
+    IN_PREVIOUS,
+    NAMED_TOPIC,
+    compare_periods,
+    window_params,
+)
 
 _TOPIC_LIMIT = 5
-_SENTIMENT_MOVE = 0.05        # smaller moves in average sentiment are reported as "stable"
 
-_REVIEW_WINDOWS_SQL = """
-    WITH anchor AS (SELECT MAX(date) AS d FROM processed_reviews WHERE competitor_name = :competitor)
-    SELECT
-        (SELECT d FROM anchor) AS anchor,
-        SUM(CASE WHEN date >  date((SELECT d FROM anchor), :cur) THEN 1 ELSE 0 END) AS cur_n,
-        SUM(CASE WHEN date <= date((SELECT d FROM anchor), :cur)
-                  AND date >  date((SELECT d FROM anchor), :prev) THEN 1 ELSE 0 END) AS prev_n,
-        AVG(CASE WHEN date >  date((SELECT d FROM anchor), :cur) THEN sentiment_score END) AS cur_s,
-        AVG(CASE WHEN date <= date((SELECT d FROM anchor), :cur)
-                  AND date >  date((SELECT d FROM anchor), :prev) THEN sentiment_score END) AS prev_s,
-        AVG(CASE WHEN date >  date((SELECT d FROM anchor), :cur) THEN rating END) AS cur_r,
-        AVG(CASE WHEN date <= date((SELECT d FROM anchor), :cur)
-                  AND date >  date((SELECT d FROM anchor), :prev) THEN rating END) AS prev_r
+_TOPIC_WINDOWS_SQL = f"""
+    SELECT topic_label, SUM({IN_CURRENT}) AS cur_n, SUM({IN_PREVIOUS}) AS prev_n
     FROM processed_reviews
-    WHERE competitor_name = :competitor
-"""
-
-_TOPIC_WINDOWS_SQL = """
-    WITH anchor AS (SELECT MAX(date) AS d FROM processed_reviews WHERE competitor_name = :competitor)
-    SELECT topic_label,
-        SUM(CASE WHEN date >  date((SELECT d FROM anchor), :cur) THEN 1 ELSE 0 END) AS cur_n,
-        SUM(CASE WHEN date <= date((SELECT d FROM anchor), :cur)
-                  AND date >  date((SELECT d FROM anchor), :prev) THEN 1 ELSE 0 END) AS prev_n
-    FROM processed_reviews
-    WHERE competitor_name = :competitor
-      AND topic_label IS NOT NULL AND COALESCE(topic_cluster, 0) != -1
-      AND date > date((SELECT d FROM anchor), :prev)
+    WHERE competitor_name = :competitor AND {NAMED_TOPIC} AND {COMPLAINT}
+      AND ({IN_CURRENT} OR {IN_PREVIOUS})
     GROUP BY topic_label
 """
 
@@ -66,29 +60,42 @@ def _num(value: Any, digits: int = 3) -> float | None:
 
 
 def review_changes(competitor: str, days: int = 7) -> dict[str, Any]:
-    params = {"competitor": competitor, "cur": f"-{days} days", "prev": f"-{2 * days} days"}
-    row = query_df(_REVIEW_WINDOWS_SQL, params).to_dict("records")[0]
-    topics = query_df(_TOPIC_WINDOWS_SQL, params)
+    periods = compare_periods(competitor, days)
+    topics = query_df(_TOPIC_WINDOWS_SQL, window_params(competitor, days)).to_dict("records")
+    counts = [(int(t["cur_n"] or 0), int(t["prev_n"] or 0)) for t in topics]
+    trends = classify_trends(counts, periods.reviews_current, periods.reviews_previous)
 
     new, rising, fading = [], [], []
-    for t in topics.to_dict("records"):
-        cur, prev = int(t["cur_n"] or 0), int(t["prev_n"] or 0)
+    for t, (cur, prev), trend in zip(topics, counts, trends):
         item = {"topic": t["topic_label"], "current": cur, "previous": prev}
-        if cur and not prev:
-            new.append(item)
-        elif cur > prev:
-            rising.append(item)
-        elif prev > cur:
+        if trend == RISING:
+            (rising if prev else new).append(item)
+        elif trend == DECLINING:
             fading.append(item)
     new.sort(key=lambda x: -x["current"])
     rising.sort(key=lambda x: -(x["current"] - x["previous"]))
     fading.sort(key=lambda x: -(x["previous"] - x["current"]))
 
     return {
-        "anchor_date": row["anchor"],
-        "current": {"reviews": int(row["cur_n"] or 0), "sentiment": _num(row["cur_s"]), "rating": _num(row["cur_r"], 2)},
-        "previous": {"reviews": int(row["prev_n"] or 0), "sentiment": _num(row["prev_s"]), "rating": _num(row["prev_r"], 2)},
-        "topics": {"new": new[:_TOPIC_LIMIT], "rising": rising[:_TOPIC_LIMIT], "fading": fading[:_TOPIC_LIMIT]},
+        "anchor_date": periods.anchor,
+        "current": {
+            "reviews": periods.reviews_current,
+            "sentiment": _num(periods.sentiment.current),
+            "rating": _num(periods.rating.current, 2),
+        },
+        "previous": {
+            "reviews": periods.reviews_previous,
+            "sentiment": _num(periods.sentiment.previous),
+            "rating": _num(periods.rating.previous, 2),
+        },
+        "sentiment_trend": periods.sentiment_trend,
+        "sources_left_out": list(periods.sentiment.excluded_sources),
+        "topics": {
+            "new": new[:_TOPIC_LIMIT], "rising": rising[:_TOPIC_LIMIT], "fading": fading[:_TOPIC_LIMIT],
+            # Said out loud, so three empty lists do not read as "nobody complained".
+            "no_clear_change": trends.count(STABLE),
+            "insufficient_data": trends.count(INSUFFICIENT),
+        },
     }
 
 
@@ -261,16 +268,13 @@ def _highlights(competitor: str, r: dict, card: dict | None, digest: dict | None
                 alerts: list, pricing: list, hiring: dict | None, days: int) -> list[str]:
     lines: list[str] = []
     cur, prev = r["current"], r["previous"]
-    if cur["sentiment"] is not None and prev["sentiment"] is not None:
-        move = cur["sentiment"] - prev["sentiment"]
-        if abs(move) >= _SENTIMENT_MOVE:
-            word = "improved" if move > 0 else "fell"
-            lines.append(f"Sentiment {word} from {prev['sentiment']:+.2f} to {cur['sentiment']:+.2f}.")
-    if prev["reviews"] and cur["reviews"] >= 2 * prev["reviews"]:
+    if r["sentiment_trend"] in (RISING, DECLINING):
+        word = "improved" if r["sentiment_trend"] == RISING else "fell"
+        lines.append(f"Sentiment {word} from {prev['sentiment']:+.2f} to {cur['sentiment']:+.2f}.")
+    if prev["reviews"] and spike_pvalue(cur["reviews"], prev["reviews"], days, days) < SPIKE_ALPHA:
         lines.append(f"Review volume jumped: {cur['reviews']} vs {prev['reviews']} the {days} days before.")
-    # A topic mentioned once is noise, not news.
-    for t in [t for t in r["topics"]["new"] if t["current"] >= 2][:2]:
-        lines.append(f"New complaint topic: {t['topic']} ({t['current']} mentions).")
+    for t in r["topics"]["new"][:2]:
+        lines.append(f"New complaint topic: {t['topic']} ({t['current']} complaints).")
     for p in pricing[:1]:
         lines.append(f"Pricing page changed on {p['date']}: {p['changes'][0]}" if p["changes"] else
                      f"Pricing page changed on {p['date']}.")

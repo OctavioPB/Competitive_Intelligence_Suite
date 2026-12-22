@@ -4,6 +4,8 @@ import logging
 from html import escape
 from pathlib import Path
 
+from modules.quotes import displayable_quote
+
 logger = logging.getLogger(__name__)
 
 # Attempt to import weasyprint once at module load — determines which export path is used.
@@ -104,6 +106,12 @@ h2 {
   line-height: 1.5;
 }
 
+.objection .quote-source {
+  font-style: normal;
+  font-size: 10px;
+  margin-top: 4px;
+}
+
 .gaps-table {
   width: 100%;
   border-collapse: collapse;
@@ -171,14 +179,22 @@ def battlecard_to_html(card: dict) -> str:
 
     objections_html = ""
     for i, obj in enumerate(card.get("objections", []), 1):
+        quote = displayable_quote(obj)
+        quote_html = (
+            f'<div class="quote">"{e(quote[0])}"<div class="quote-source">— {e(quote[1])}</div></div>'
+            if quote else ""
+        )
+        evidence_html = (
+            f'<div class="label">Evidence</div><div class="text">{e(obj["evidence"])}</div>'
+            if obj.get("evidence") else ""
+        )
         objections_html += f"""
         <div class="objection">
             <h3>{i}. {e(obj.get('objection', ''))}</h3>
-            <div class="label">Evidence</div>
-            <div class="text">{e(obj.get('evidence', ''))}</div>
+            {evidence_html}
             <div class="label">Counter</div>
             <div class="text">{e(obj.get('counter', ''))}</div>
-            <div class="quote">"{e(obj.get('proof_quote', ''))}"</div>
+            {quote_html}
         </div>
         """
 

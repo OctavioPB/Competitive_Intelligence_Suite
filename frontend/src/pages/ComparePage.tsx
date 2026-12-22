@@ -9,6 +9,7 @@ import Toast from '../components/Toast'
 import StatusBadge from '../components/StatusBadge'
 import { errorMessage, useToast } from '../hooks/useToast'
 import { heroStyle, card, thStyle } from '../styles/shared'
+import { TREND_LABELS, leftOutNote } from '../utils/evidence'
 
 // One colour per competitor, used by both the chart and the table header.
 const SERIES = ['var(--chart-line)', 'var(--gold)', 'var(--status-purple)', 'var(--status-orange)', 'var(--status-green)']
@@ -92,7 +93,9 @@ export default function ComparePage({ onNavigate }: { onNavigate?: (p: Page) => 
 
   const cs = data?.competitors ?? []
   const sentiment = extremes(cs.map((c) => c.sentiment_30d))
-  const change = extremes(cs.map((c) => c.sentiment_change))
+  // Only a drop the data supports can be the biggest drop.
+  const drops = cs.map((c) => (c.sentiment_trend === 'declining' ? c.sentiment_change : null))
+  const biggestDrop = Math.min(...drops.map((d) => d ?? 0))
   const rating = extremes(cs.map((c) => c.rating_30d))
 
   // Lowest sentiment / biggest drop / lowest rating = most vulnerable = most opportunity.
@@ -106,8 +109,18 @@ export default function ComparePage({ onNavigate }: { onNavigate?: (p: Page) => 
       cell: (c, i) => <span style={weak(i, sentiment.min)}>{signed(c.sentiment_30d)}</span>,
     },
     {
-      label: 'Sentiment change', hint: 'vs the 30 days before',
-      cell: (c, i) => <span style={weak(i, change.min)}>{signed(c.sentiment_change)}</span>,
+      label: 'Sentiment change', hint: 'vs the 30 days before, same source mix',
+      cell: (c, i) => (
+        <>
+          <span style={drops[i] !== null && drops[i] === biggestDrop ? { color: 'var(--status-red)', fontWeight: 600 } : {}}>
+            {signed(c.sentiment_change)}
+          </span>
+          {(c.sentiment_trend === 'stable' || c.sentiment_trend === 'insufficient_data') && (
+            <span style={muted}> · {TREND_LABELS[c.sentiment_trend].toLowerCase()}</span>
+          )}
+          {leftOutNote(c.sources_left_out) && <div style={{ ...muted, fontSize: 11 }}>{leftOutNote(c.sources_left_out)}</div>}
+        </>
+      ),
     },
     {
       label: 'Avg rating', hint: 'out of 5',
@@ -126,7 +139,7 @@ export default function ComparePage({ onNavigate }: { onNavigate?: (p: Page) => 
       ),
     },
     {
-      label: 'Churn reasons', hint: 'from Churn Intel',
+      label: 'Complaint categories', hint: 'share of reviewers who complained, from Churn Intel',
       cell: (c) => c.churn ? (
         <ol style={{ margin: 0, paddingLeft: 16 }}>
           {c.churn.map((b) => (

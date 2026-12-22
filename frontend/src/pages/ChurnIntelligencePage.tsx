@@ -7,19 +7,20 @@ import Toast from '../components/Toast'
 import { errorMessage, useToast } from '../hooks/useToast'
 import KpiCard from '../components/KpiCard'
 import CompetitorSelect from '../components/CompetitorSelect'
+import CustomerQuote from '../components/CustomerQuote'
 import { useAppStore } from '../stores/appStore'
 import { heroStyle, btnGold, btnNavy, card } from '../styles/shared'
 
 function trendColor(dir: string): string {
   if (dir === 'worsening') return 'var(--status-red)'
   if (dir === 'improving') return 'var(--status-green)'
-  return 'var(--gold)'
+  return dir === 'insufficient_data' ? 'var(--mid)' : 'var(--gold)'
 }
 
 function trendLabel(dir: string): string {
   if (dir === 'worsening') return 'Worsening'
   if (dir === 'improving') return 'Improving'
-  return 'Stable'
+  return dir === 'insufficient_data' ? 'Not enough data' : 'No clear change'
 }
 
 function BucketBar({ bucket, maxPct }: { bucket: ChurnBucket; maxPct: number }) {
@@ -100,11 +101,11 @@ export default function ChurnIntelligencePage() {
         <div style={{ maxWidth: 'var(--max-width-dashboard)', margin: '0 auto' }}>
           <Eyebrow light>Churn Intelligence</Eyebrow>
           <h1 style={{ fontFamily: 'var(--fd)', fontSize: 36, fontWeight: 300, color: '#fff', margin: '0 0 6px', lineHeight: 1.2 }}>
-            Why users leave{' '}
-            <em style={{ fontStyle: 'italic', color: 'var(--gold-light)' }}>competitors</em>
+            What unhappy reviewers{' '}
+            <em style={{ fontStyle: 'italic', color: 'var(--gold-light)' }}>complain about</em>
           </h1>
           <p style={{ fontFamily: 'var(--fb)', fontSize: 13, color: 'rgba(255,255,255,0.45)', maxWidth: 560 }}>
-            Categorised churn drivers with mention share, trend direction, and real customer proof quotes — so your team knows exactly what to probe in discovery.
+            Complaints from public reviews by category, with trends and quotes — so your team knows what to probe in discovery. Reviewers are not a sample of all customers, and most have not left.
           </p>
         </div>
       </div>
@@ -136,14 +137,14 @@ export default function ChurnIntelligencePage() {
             <div>
               <Spinner />
               <p style={{ fontFamily: 'var(--fb)', fontSize: 12, color: 'var(--mid)', marginTop: 8 }}>
-                Claude is categorising customer reviews… (~15s)
+                Claude is categorising the complaints… (~15s)
               </p>
             </div>
           )}
 
           {!loading && !analysis && (
             <div style={{ ...card, padding: 24, fontFamily: 'var(--fb)', fontSize: 13, color: 'var(--mid)' }}>
-              Select a competitor and click <strong>Analyse with Claude</strong> to categorise churn drivers, or load a cached result.
+              Select a competitor and click <strong>Analyse with Claude</strong> to categorise complaints, or load a cached result.
             </div>
           )}
 
@@ -154,18 +155,18 @@ export default function ChurnIntelligencePage() {
                 <KpiCard
                   label="Reviews Analysed"
                   value={analysis.total_reviews_analysed.toLocaleString()}
-                  sub="in last 180 days"
+                  sub={`last 180 days, ${analysis.total_complaints.toLocaleString()} with a complaint`}
                 />
                 <KpiCard
-                  label="Top Churn Driver"
-                  value={topBucket ? `${topBucket.mention_pct.toFixed(0)}%` : '—'}
-                  sub={topBucket?.label ?? ''}
+                  label="Top Complaint"
+                  value={topBucket?.complaints ? `${topBucket.mention_pct.toFixed(0)}%` : '—'}
+                  sub={topBucket?.complaints ? topBucket.label : 'No complaints found'}
                   valueColor="var(--status-red)"
                 />
                 <KpiCard
-                  label="Worsening Bucket"
+                  label="Worsening"
                   value={worstBucket?.label.split(' ')[0] ?? 'None'}
-                  sub={worstBucket ? `${worstBucket.mention_pct.toFixed(1)}% of complaints` : 'No worsening signals'}
+                  sub={worstBucket ? `${worstBucket.mention_pct.toFixed(1)}% of complaints` : 'No clear increase'}
                   valueColor={worstBucket ? 'var(--status-red)' : undefined}
                 />
                 <KpiCard
@@ -177,15 +178,20 @@ export default function ChurnIntelligencePage() {
 
               {/* Churn driver breakdown */}
               <section>
-                <Eyebrow>Churn Breakdown</Eyebrow>
+                <Eyebrow>Complaint Breakdown</Eyebrow>
                 <h2 style={{ fontFamily: 'var(--fd)', fontSize: 22, fontWeight: 300, color: 'var(--dark)', marginBottom: 20 }}>
-                  Why {analysis.competitor} users{' '}
-                  <em style={{ fontStyle: 'italic', color: 'var(--gold)' }}>leave</em>
+                  What {analysis.competitor} reviewers{' '}
+                  <em style={{ fontStyle: 'italic', color: 'var(--gold)' }}>complain about</em>
                 </h2>
                 <div style={{ ...card, padding: 28 }}>
                   {analysis.buckets.map((bucket) => (
                     <BucketBar key={bucket.category} bucket={bucket} maxPct={maxPct} />
                   ))}
+                  <p style={{ fontFamily: 'var(--fb)', fontSize: 12, color: 'var(--mid)', margin: 0, lineHeight: 1.6 }}>
+                    Percentages are of reviewers who complained
+                    {analysis.uncategorised_pct > 0 && `; ${analysis.uncategorised_pct.toFixed(1)}% fit no category`}. Trends
+                    compare the last 90 days with the 90 before and appear only when the change is larger than chance explains.
+                  </p>
                 </div>
               </section>
 
@@ -211,21 +217,10 @@ export default function ChurnIntelligencePage() {
                         {bucket.label}
                       </div>
                       {bucket.proof_quotes.map((q, i) => (
-                        <div
-                          key={i}
-                          style={{
-                            fontFamily:  'var(--fb)',
-                            fontSize:    13,
-                            fontStyle:   'italic',
-                            color:       'var(--dark)',
-                            lineHeight:  1.7,
-                            borderLeft:  '2px solid var(--primary-30)',
-                            paddingLeft: 14,
-                            marginBottom: i < bucket.proof_quotes.length - 1 ? 12 : 0,
-                          }}
-                        >
-                          "{q}"
-                        </div>
+                        <CustomerQuote
+                          key={q} quote={q} source={bucket.proof_quote_sources[i]}
+                          style={{ marginBottom: i < bucket.proof_quotes.length - 1 ? 12 : 0 }}
+                        />
                       ))}
                     </div>
                   ))}

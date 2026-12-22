@@ -8,6 +8,8 @@ import Toast from '../components/Toast'
 import { errorMessage, useToast } from '../hooks/useToast'
 import { downloadBlob, downloadTextFile, printHtml } from '../utils/download'
 import CompetitorSelect from '../components/CompetitorSelect'
+import CustomerQuote from '../components/CustomerQuote'
+import { attribution } from '../utils/evidence'
 import { heroStyle, btnGold, btnNavy, thStyle } from '../styles/shared'
 
 function buildMarkdown(card: Battlecard): string {
@@ -23,9 +25,11 @@ function buildMarkdown(card: Battlecard): string {
   ]
   card.objections.forEach((o, i) => {
     lines.push(`### ${i + 1}. ${o.objection}`)
-    lines.push(`**Evidence:** ${o.evidence}`)
+    if (o.evidence) lines.push(`**Evidence:** ${o.evidence}`)
     lines.push(`**Counter:** ${o.counter}`)
-    lines.push(`> ${o.proof_quote}`)
+    if (o.proof_quote && o.quote_source) {
+      lines.push('', `> "${o.proof_quote}"`, `> — ${attribution(o.quote_source)}`)
+    }
     lines.push('')
   })
   lines.push('## Feature Gaps')
@@ -277,7 +281,7 @@ export default function BattlecardPage() {
                                 lineHeight: 1.6,
                               }}
                             >
-                              {o.evidence}
+                              {o.evidence || '—'}
                             </div>
                           </div>
                           <div>
@@ -306,21 +310,7 @@ export default function BattlecardPage() {
                             </div>
                           </div>
                         </div>
-                        {o.proof_quote && (
-                          <div
-                            style={{
-                              fontFamily: 'var(--fb)',
-                              fontSize: 12,
-                              fontStyle: 'italic',
-                              color: 'var(--mid)',
-                              borderLeft: '2px solid var(--primary-30)',
-                              paddingLeft: 12,
-                              lineHeight: 1.6,
-                            }}
-                          >
-                            "{o.proof_quote}"
-                          </div>
-                        )}
+                        <CustomerQuote quote={o.proof_quote} source={o.quote_source} style={{ fontSize: 12 }} />
                       </div>
                     ))}
                   </div>

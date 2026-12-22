@@ -5,15 +5,17 @@ import logging
 import pandas as pd
 
 from database.db import query_df
+from modules.review_population import CUSTOMER_REVIEW
 
 logger = logging.getLogger(__name__)
 
-_SENTIMENT_SQL = """
+# News is overlaid as events, never averaged into customer sentiment.
+_SENTIMENT_SQL = f"""
     SELECT
         strftime('%Y-%m', date) AS month,
         sentiment_score
     FROM processed_reviews
-    WHERE competitor_name = ?
+    WHERE competitor_name = ? AND {CUSTOMER_REVIEW}
     ORDER BY date ASC
 """
 
@@ -36,7 +38,7 @@ _EMPTY_COLS = [
 
 
 def build_timeline(competitor: str, months: int = 18) -> pd.DataFrame:
-    """Aggregate sentiment by month and join the worst news event per month.
+    """Aggregate customer-review sentiment by month and join the worst news event per month.
 
     Args:
         competitor: Competitor name matching processed_reviews.competitor_name.

@@ -14,149 +14,125 @@ import pytest
 
 # ── Sprint 2 — Pain Point Radar ───────────────────────────────────────────────
 
-# Fixture: simulated processed_reviews rows for a single competitor
-_PAIN_FIXTURE = pd.DataFrame(
-    {
-        "topic_label": [
-            "pricing_costs", "support_response", "learning_curve",
-            "mobile_app", "integration", "reporting",
-        ],
-        "topic_cluster": [0, 1, 2, 3, 4, 5],
-        "mention_count": [45, 30, 25, 18, 15, 12],
-        "avg_sentiment": [-0.72, -0.65, -0.58, -0.40, -0.30, -0.20],
-        "last_seen": ["2025-12-01"] * 6,
-        # last-30-day vs prior-30-day mention counts → rising, stable, declining, …
-        "current_count": [10, 5, 5, 0, 3, 0],
-        "prior_count":   [5, 5, 10, 0, 0, 4],
-    }
-)
 
 
-def _make_get_pain_points_df() -> pd.DataFrame:
-    """Return the expected output of get_pain_points built from _PAIN_FIXTURE."""
-    df = _PAIN_FIXTURE.copy()
-    df["avg_severity"] = ((1.0 - df["avg_sentiment"]) / 2.0).clip(0.0, 1.0).round(3)
-    df["trend_direction"] = "stable"
-    return df[["topic_label", "mention_count", "avg_severity", "trend_direction"]]
+def _insert_reviews(rows: list[dict]) -> None:
+    """Write processed_reviews rows into the test's own database."""
+    from contextlib import closing
+
+    from database.db import get_conn, init_schema
+
+    init_schema()
+    defaults = {"source": "g2", "competitor_name": "Salesforce", "review_text": "text", "rating": 2.0,
+                "date": "2026-01-01", "topic_cluster": 1, "topic_label": "Pricing",
+                "sentiment_score": -0.5, "is_synthetic": 0}
+    with closing(get_conn()) as conn, conn:
+        first = conn.execute("SELECT COALESCE(MAX(review_id), 0) + 1 FROM processed_reviews").fetchone()[0]
+        for i, row in enumerate(rows, first):
+            r = {"review_id": i, **defaults, **row}
+            conn.execute(
+                f"INSERT INTO processed_reviews ({', '.join(r)}) VALUES ({', '.join('?' * len(r))})",
+                tuple(r.values()),
+            )
+
+
+def _topic(label: str, current: int, previous: int, cluster: int, **extra) -> list[dict]:
+    """Complaints about one topic in the last 30 days and in the 30 before."""
+    base = {"topic_label": label, "topic_cluster": cluster, **extra}
+    return [{**base, "date": "2025-12-28"}] * current + [{**base, "date": "2025-11-20"}] * previous
 
 
 class TestPainPointRadar:
     """Unit tests for modules/pain_point_radar.py."""
 
-    @patch("modules.pain_point_radar.query_df")
-    def test_returns_required_columns(self, mock_query) -> None:
-        """get_pain_points() output must have exactly the expected columns."""
+    def test_columns_order_and_range(self) -> None:
         from modules.pain_point_radar import get_pain_points
 
-        mock_query.return_value = _PAIN_FIXTURE.copy()
-
-        result = get_pain_points("Salesforce", top_n=10)
-
-        required = {"topic_label", "mention_count", "avg_severity", "trend_direction"}
-        assert required.issubset(result.columns), (
-            f"Missing columns: {required - set(result.columns)}"
+        _insert_reviews(
+            _topic("Support", 6, 6, 1, sentiment_score=-0.9)
+            + _topic("Pricing", 6, 6, 2, sentiment_score=-0.4)
+            + _topic("Mobile", 6, 6, 3, sentiment_score=0.1)
         )
-
-    @patch("modules.pain_point_radar.query_df")
-    def test_sorted_by_severity_descending(self, mock_query) -> None:
-        """Rows must be ordered with highest avg_severity first."""
-        from modules.pain_point_radar import get_pain_points
-
-        mock_query.return_value = _PAIN_FIXTURE.copy()
-
         result = get_pain_points("Salesforce")
 
-        severities = result["avg_severity"].tolist()
-        assert severities == sorted(severities, reverse=True), (
-            "Pain points must be sorted by avg_severity descending"
-        )
+        assert list(result.columns) == ["topic_label", "mention_count", "avg_severity", "trend_direction"]
+        assert result["topic_label"].tolist() == ["Support", "Pricing", "Mobile"]
+        assert result["avg_severity"].is_monotonic_decreasing
+        assert result["avg_severity"].between(0, 1).all()
+        top_two = get_pain_points("Salesforce", top_n=2)
+        assert top_two["topic_label"].tolist() == ["Support", "Pricing"]
 
-    @patch("modules.pain_point_radar.query_df")
-    def test_avg_severity_in_valid_range(self, mock_query) -> None:
-        """avg_severity must be in [0, 1] for all rows."""
+    def test_empty_db_returns_empty_df(self) -> None:
+        from database.db import init_schema
         from modules.pain_point_radar import get_pain_points
 
-        mock_query.return_value = _PAIN_FIXTURE.copy()
-
-        result = get_pain_points("Salesforce")
-
-        assert (result["avg_severity"] >= 0.0).all(), "avg_severity must be ≥ 0"
-        assert (result["avg_severity"] <= 1.0).all(), "avg_severity must be ≤ 1"
-
-    @patch("modules.pain_point_radar.query_df")
-    def test_top_n_limit_respected(self, mock_query) -> None:
-        """get_pain_points() must respect the top_n parameter."""
-        from modules.pain_point_radar import get_pain_points
-
-        mock_query.return_value = _PAIN_FIXTURE.copy()
-
-        get_pain_points("Salesforce", top_n=3)
-
-        # The SQL LIMIT is applied by query_df which is mocked — we return 6 rows.
-        # The function should not further truncate, but with a real DB it would.
-        # We test that top_n is passed through as a query param.
-        params = mock_query.call_args[0][1]
-        assert params[0] == "Salesforce" and params[-1] == 3
-
-    @patch("modules.pain_point_radar.query_df")
-    def test_empty_db_returns_empty_df(self, mock_query) -> None:
-        """When no data exists, get_pain_points() returns an empty DataFrame."""
-        from modules.pain_point_radar import get_pain_points
-
-        mock_query.return_value = pd.DataFrame()
-
+        init_schema()
         result = get_pain_points("UnknownCompetitor")
 
         assert result.empty
         assert "topic_label" in result.columns
 
-    @patch("modules.pain_point_radar.query_df")
-    def test_compute_trend_returns_valid_string(self, mock_query) -> None:
-        """compute_trend() must return one of the three valid values."""
-        from modules.pain_point_radar import compute_trend
-
-        # Simulate an anchor date and counts that yield each trend type
-        valid_results = set()
-        for current, prior in [(10, 5), (5, 5), (5, 10)]:
-            mock_query.return_value = pd.DataFrame(
-                {"current_count": [current], "prior_count": [prior]}
-            )
-            result = compute_trend(topic_id=0, window_days=30, competitor="Salesforce")
-            assert result in {"rising", "stable", "declining"}, (
-                f"compute_trend() returned invalid value: '{result}'"
-            )
-            valid_results.add(result)
-
-        assert valid_results == {"rising", "stable", "declining"}
-
-    @patch("modules.pain_point_radar.query_df")
-    def test_trend_direction_derived_from_window_counts(self, mock_query) -> None:
-        """trend_direction must follow the current-vs-prior window counts per topic."""
+    def test_trends_need_evidence(self) -> None:
+        """2 → 3, 5 → 10 and 0 → 3 used to be "rising". None of them is evidence of a change."""
         from modules.pain_point_radar import get_pain_points
 
-        mock_query.return_value = _PAIN_FIXTURE.copy()
+        _insert_reviews(
+            _topic("Outage", 20, 1, 1) + _topic("Pricing", 10, 5, 2) + _topic("Mobile", 3, 2, 3)
+            + _topic("New", 3, 0, 4) + _topic("Fixed bug", 1, 20, 5) + _topic("Support", 20, 21, 6)
+        )
+        trends = get_pain_points("Salesforce").set_index("topic_label")["trend_direction"].to_dict()
 
+        assert trends == {
+            "Outage": "rising", "Pricing": "stable", "Mobile": "insufficient_data",
+            "New": "insufficient_data", "Fixed bug": "declining", "Support": "stable",
+        }
+
+    def test_more_reviews_overall_is_not_a_trend(self) -> None:
+        """Twice the reviews with the same topic mix: every share is unchanged."""
+        from modules.pain_point_radar import get_pain_points
+
+        _insert_reviews(_topic("Pricing", 40, 20, 1) + _topic("Support", 40, 20, 2))
+        result = get_pain_points("Salesforce")
+
+        assert set(result["trend_direction"]) == {"stable"}
+
+    def test_praise_and_news_are_not_pain(self) -> None:
+        from modules.pain_point_radar import get_pain_points
+
+        _insert_reviews(
+            _topic("Loved it", 5, 5, 1, rating=5.0, sentiment_score=0.8)
+            + _topic("Press", 5, 5, 2, source="newsapi", rating=None)
+            + _topic("Unrated praise", 2, 2, 3, rating=None, sentiment_score=0.4)
+            + _topic("Unrated complaint", 2, 2, 4, rating=None, sentiment_score=-0.4)
+            + _topic("Pricing", 2, 2, 5, rating=3.0, sentiment_score=0.3)
+        )
+        result = get_pain_points("Salesforce")
+
+        assert set(result["topic_label"]) == {"Unrated complaint", "Pricing"}
+
+    def test_a_handful_of_reviews_cannot_top_the_list(self) -> None:
+        from modules.pain_point_radar import get_pain_points
+
+        _insert_reviews(
+            _topic("One angry review", 1, 0, 1, sentiment_score=-1.0)
+            + _topic("Outage", 30, 30, 2, sentiment_score=-0.7)
+            + _topic("Mobile", 30, 30, 3, sentiment_score=0.2)
+        )
+        result = get_pain_points("Salesforce")
+
+        assert result["topic_label"].tolist() == ["Outage", "One angry review", "Mobile"]
+        assert result["mention_count"].tolist() == [60, 1, 60]      # the raw count is still shown
+
+    def test_other_competitors_do_not_shift_the_window(self) -> None:
+        from modules.pain_point_radar import get_pain_points
+
+        _insert_reviews(
+            _topic("Outage", 20, 1, 1) + _topic("Support", 10, 25, 2)
+            + [{"competitor_name": "HubSpot", "date": "2026-12-01", "topic_label": "Tiers"}]
+        )
         result = get_pain_points("Salesforce").set_index("topic_label")["trend_direction"]
 
-        assert result["pricing_costs"] == "rising"       # 10 vs 5
-        assert result["support_response"] == "stable"    # 5 vs 5
-        assert result["learning_curve"] == "declining"   # 5 vs 10
-        assert result["mobile_app"] == "stable"          # 0 vs 0
-        assert result["integration"] == "rising"         # new topic: 3 vs 0
-        assert result["reporting"] == "declining"        # 0 vs 4
-
-    @patch("modules.pain_point_radar.query_df")
-    def test_single_query_scoped_to_competitor(self, mock_query) -> None:
-        """One DB round-trip, and both the anchor and the filter use the competitor."""
-        from modules.pain_point_radar import get_pain_points
-
-        mock_query.return_value = _PAIN_FIXTURE.copy()
-
-        get_pain_points("HubSpot", top_n=3)
-
-        assert mock_query.call_count == 1
-        params = mock_query.call_args.args[1]
-        assert params[0] == "HubSpot" and params[-2] == "HubSpot" and params[-1] == 3
+        assert result["Outage"] == "rising" and "Tiers" not in result
 
 
 # ── Sprint 3 — Sentiment Timeline ─────────────────────────────────────────────
@@ -268,6 +244,17 @@ class TestSentimentTimeline:
         july_row = result[result["month"] == "2025-07"]
         assert not july_row.empty, "Expected a row for 2025-07"
         assert july_row["top_event"].iloc[0] == "Price hike announced"
+
+    def test_news_marks_events_but_is_not_averaged_in(self) -> None:
+        from modules.sentiment_timeline import build_timeline
+
+        _insert_reviews([
+            {"sentiment_score": 0.4, "date": "2025-12-05"},
+            {"sentiment_score": -1.0, "date": "2025-12-06", "source": "newsapi", "review_text": "Outage"},
+        ])
+        row = build_timeline("Salesforce").iloc[0]
+
+        assert (row["avg_sentiment"], row["review_count"], row["top_event"]) == (0.4, 1, "Outage")
 
     @patch("modules.sentiment_timeline.query_df")
     def test_fetch_news_events_returns_worst_per_month(self, mock_query) -> None:
@@ -490,6 +477,12 @@ _VALID_BATTLECARD_JSON = json.dumps(
 class TestBattlecardGenerator:
     """Unit tests for modules/battlecard_generator.py."""
 
+    @pytest.fixture(autouse=True)
+    def _tables(self):
+        from database.db import init_schema
+
+        init_schema()       # the generator looks up reviews to quote from
+
     @patch("modules.battlecard_generator._save_battlecard")
     @patch("modules.battlecard_generator._call_claude")
     @patch("modules.battlecard_generator.extract_wishes")
@@ -497,7 +490,7 @@ class TestBattlecardGenerator:
     def test_returns_valid_schema(
         self, mock_pain, mock_wishes, mock_claude, mock_save
     ) -> None:
-        """generate_battlecard() must return a dict with all four required top-level keys."""
+        """generate_battlecard() must return a dict with all required top-level keys."""
         from modules.battlecard_generator import generate_battlecard
 
         mock_pain.return_value = _PAIN_FIXTURE_5.copy()
@@ -612,84 +605,81 @@ class TestBattlecardGenerator:
 class TestTriggerAlerts:
     """Unit tests for modules/trigger_alerts.py."""
 
-    @patch("modules.trigger_alerts.query_df")
-    def test_sentiment_drop_fires_alert(self, mock_query) -> None:
-        """A sentiment delta below threshold must produce a sentiment_drop Alert."""
+    @staticmethod
+    def _reviews(recent: int, baseline: int, recent_score: float = 0.0, baseline_score: float = 0.0) -> list[dict]:
+        """``recent`` reviews in the last 7 days and ``baseline`` in the 30 before."""
+        def spread(n, day, score):
+            return [{"date": day, "sentiment_score": score + (0.1 if i % 2 else -0.1)} for i in range(n)]
+
+        return spread(recent, "2025-12-30", recent_score) + spread(baseline, "2025-12-10", baseline_score)
+
+    def test_sentiment_drop_fires_alert(self) -> None:
         from modules.trigger_alerts import check_triggers
 
-        # 4 query_df calls per competitor: sentiment, news, spike-recent, spike-baseline
-        mock_query.side_effect = [
-            pd.DataFrame({"avg_delta": [-0.65]}),   # sentiment drop detected
-            pd.DataFrame(),                           # no negative news
-            pd.DataFrame({"count": [5]}),            # recent: 5
-            pd.DataFrame({"count": [60]}),           # baseline: 60/30=2/day×7=14; 5 < 28 → no spike
-        ]
-
+        _insert_reviews(self._reviews(10, 40, recent_score=-0.6, baseline_score=0.4))
         alerts = check_triggers(["Salesforce"])
 
-        assert any(a.trigger_type == "sentiment_drop" for a in alerts), (
-            "Expected a sentiment_drop alert"
-        )
+        assert [a.trigger_type for a in alerts] == ["sentiment_drop"]
+        assert "+0.40 to -0.60" in alerts[0].evidence_summary
 
-    @patch("modules.trigger_alerts.query_df")
-    def test_negative_news_fires_alert(self, mock_query) -> None:
+    def test_sentiment_drop_needs_enough_reviews_and_a_real_fall(self) -> None:
+        from modules.trigger_alerts import check_triggers
+
+        _insert_reviews(self._reviews(9, 40, recent_score=-0.6, baseline_score=0.4))
+        _insert_reviews([{**r, "competitor_name": "HubSpot"}
+                         for r in self._reviews(10, 40, recent_score=0.6, baseline_score=-0.4)])
+        alerts = check_triggers(["Salesforce", "HubSpot"])
+
+        assert alerts == []
+
+    def test_a_blocked_source_is_not_a_sentiment_drop(self) -> None:
+        """Happy reviews come from one source; when it is blocked, nobody changed their mind."""
+        from modules.trigger_alerts import check_triggers
+
+        happy = [{**r, "source": "app_store"} for r in self._reviews(0, 30, baseline_score=0.8)]
+        _insert_reviews(self._reviews(10, 30, recent_score=-0.5, baseline_score=-0.5) + happy)
+        alerts = check_triggers(["Salesforce"])
+
+        assert alerts == []
+
+    def test_negative_news_fires_alert(self) -> None:
         """A newsapi record containing a negative keyword must fire a negative_news Alert."""
         from modules.trigger_alerts import check_triggers
 
-        mock_query.side_effect = [
-            pd.DataFrame({"avg_delta": [0.0]}),     # no sentiment drop
-            pd.DataFrame({                            # negative news with "outage"
-                "review_text": ["Major Salesforce outage affecting enterprise customers"],
-                "date": ["2025-12-28"],
-            }),
-            pd.DataFrame({"count": [5]}),            # no spike
-            pd.DataFrame({"count": [30]}),
-        ]
-
+        _insert_reviews([{"source": "newsapi", "rating": None, "date": "2025-12-28",
+                          "review_text": "Major Salesforce outage affecting enterprise customers"}])
         alerts = check_triggers(["Salesforce"])
 
-        assert any(a.trigger_type == "negative_news" for a in alerts), (
-            "Expected a negative_news alert"
-        )
-        news_alert = next(a for a in alerts if a.trigger_type == "negative_news")
-        assert "outage" in news_alert.evidence_summary.lower()
+        assert [a.trigger_type for a in alerts] == ["negative_news"]
+        assert "outage" in alerts[0].evidence_summary.lower()
 
-    @patch("modules.trigger_alerts.query_df")
-    def test_review_spike_fires_alert(self, mock_query) -> None:
-        """A review count > 2× expected must produce a review_spike Alert."""
+    def test_news_keywords_match_whole_words(self) -> None:
         from modules.trigger_alerts import check_triggers
 
-        mock_query.side_effect = [
-            pd.DataFrame({"avg_delta": [0.0]}),     # no sentiment drop
-            pd.DataFrame(),                           # no news
-            pd.DataFrame({"count": [70]}),           # recent 7d: 70
-            pd.DataFrame({"count": [60]}),           # baseline 30d: 60 → 2/day × 7 = 14; 70 > 28 → spike!
-        ]
-
+        _insert_reviews([{"source": "newsapi", "rating": None,
+                          "review_text": "Salesforce hackathon drew thousands of developers"}])
         alerts = check_triggers(["Salesforce"])
 
-        assert any(a.trigger_type == "review_spike" for a in alerts), (
-            "Expected a review_spike alert"
-        )
+        assert alerts == []
 
-    @patch("modules.trigger_alerts.query_df")
-    def test_no_signals_returns_empty_list(self, mock_query) -> None:
-        """check_triggers() returns an empty list when no thresholds are crossed."""
+    def test_review_spike_fires_alert(self) -> None:
         from modules.trigger_alerts import check_triggers
 
-        mock_query.side_effect = [
-            pd.DataFrame({"avg_delta": [-0.1]}),    # above threshold
-            pd.DataFrame({
-                "review_text": ["Salesforce announced new features"],
-                "date": ["2025-12-28"],
-            }),                                       # no negative keywords
-            pd.DataFrame({"count": [8]}),            # recent
-            pd.DataFrame({"count": [90]}),           # baseline 90/30=3/day×7=21; 8 < 42 → no spike
-        ]
-
+        _insert_reviews(self._reviews(15, 15))
         alerts = check_triggers(["Salesforce"])
 
-        assert alerts == [], f"Expected no alerts, got: {alerts}"
+        assert [a.trigger_type for a in alerts] == ["review_spike"]
+        assert "15 reviews" in alerts[0].evidence_summary and "3.5" in alerts[0].evidence_summary
+
+    def test_small_or_first_batches_are_not_spikes(self) -> None:
+        """3 reviews against 1.4 expected passed the old 2× rule; so did a first import."""
+        from modules.trigger_alerts import check_triggers
+
+        _insert_reviews(self._reviews(3, 6))
+        _insert_reviews([{**r, "competitor_name": "HubSpot"} for r in self._reviews(50, 0)])
+        alerts = check_triggers(["Salesforce", "HubSpot"])
+
+        assert alerts == []
 
     def test_generate_outreach_template_returns_string(self) -> None:
         """generate_outreach(llm=False) must return a non-empty string for all trigger types."""

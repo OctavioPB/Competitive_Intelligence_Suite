@@ -17,7 +17,7 @@ type Tab = (typeof TABS)[number]
 const MODULE_LIST = [
   {
     name: 'Pain Point Radar',
-    desc: 'Ranks competitor pain points by mention frequency, severity score (0–1), and trend direction. Surfaces the specific friction categories — pricing, support, UX — where your product can win.',
+    desc: 'Ranks what reviewers complain about by severity (0–1), with trends shown only when the change is larger than chance explains. Surfaces the specific friction categories — pricing, support, UX — where your product can win.',
   },
   {
     name: 'Sentiment Timeline',
@@ -431,7 +431,7 @@ export default function InfoPage() {
                     {
                       module: 'modules/pain_point_radar.py',
                       fn: 'get_pain_points(competitor, top_n)',
-                      desc: 'Queries the SQLite DB for topic-labelled reviews, aggregates mention counts and sentiment deltas, and computes trend direction by comparing recent vs baseline windows.',
+                      desc: 'Counts complaints per topic, ranks them by severity adjusted for small counts, and tests whether each topic\'s share of reviews changed between the last 30 days and the 30 before.',
                     },
                     {
                       module: 'modules/sentiment_timeline.py',

@@ -5,6 +5,7 @@ from datetime import date
 import pandas as pd
 
 from database.db import query_df
+from modules.review_population import COMPLAINT, CUSTOMER_REVIEW
 
 _SORTS = {
     "negative": "sentiment_score ASC, date DESC",
@@ -41,8 +42,11 @@ def get_reviews(
     month: str | None = None,
     sort: str = "negative",
     limit: int = 10,
+    complaints_only: bool = False,
 ) -> dict:
-    """Return the reviews matching a competitor plus optional topic / month filter.
+    """Return the customer reviews matching a competitor plus optional filters.
+
+    News articles are not customer reviews and never appear here.
 
     Args:
         competitor: Competitor name.
@@ -50,6 +54,7 @@ def get_reviews(
         month: Calendar month as 'YYYY-MM' (as returned by the sentiment API).
         sort: 'negative' (worst first), 'positive' or 'recent'.
         limit: Maximum reviews to return.
+        complaints_only: Only the reviews Pain Points counts.
 
     Returns:
         {"total": int, "reviews": [ {id, source, date, rating, sentiment_score,
@@ -61,7 +66,7 @@ def get_reviews(
     if sort not in _SORTS:
         raise ValueError(f"sort must be one of {sorted(_SORTS)}")
 
-    where = ["competitor_name = :competitor"]
+    where = ["competitor_name = :competitor", COMPLAINT if complaints_only else CUSTOMER_REVIEW]
     params: dict = {"competitor": competitor, "limit": limit}
 
     if topic:

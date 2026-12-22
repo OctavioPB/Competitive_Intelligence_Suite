@@ -1,7 +1,7 @@
 """Every competitor side by side: sentiment, pain points, churn and signals.
 
 Reuses each module's own query so the numbers match what the single-competitor
-pages show; nothing new is computed here except the 30-day sentiment window.
+pages show; the 30-day windows come from modules.review_population like everywhere else.
 """
 
 from __future__ import annotations
@@ -12,24 +12,16 @@ import pandas as pd
 
 from database.db import query_df
 from modules.pain_point_radar import get_pain_points
+from modules.review_population import CUSTOMER_REVIEW, compare_periods
 from modules.sentiment_timeline import build_timeline
 
 _WINDOW_DAYS = 30
 _TIMELINE_MONTHS = 12
 
-_SUMMARY_SQL = """
-    WITH anchor AS (SELECT MAX(date) AS d FROM processed_reviews WHERE competitor_name = :c)
-    SELECT
-        COUNT(*) AS total,
-        SUM(is_synthetic) AS synthetic,
-        (SELECT d FROM anchor) AS latest_date,
-        SUM(CASE WHEN date > date((SELECT d FROM anchor), :w) THEN 1 ELSE 0 END) AS recent_n,
-        AVG(CASE WHEN date > date((SELECT d FROM anchor), :w) THEN sentiment_score END) AS recent_s,
-        AVG(CASE WHEN date <= date((SELECT d FROM anchor), :w)
-                  AND date > date((SELECT d FROM anchor), :w2) THEN sentiment_score END) AS prior_s,
-        AVG(CASE WHEN date > date((SELECT d FROM anchor), :w) THEN rating END) AS recent_r
+_SUMMARY_SQL = f"""
+    SELECT COUNT(*) AS total, SUM(is_synthetic) AS synthetic
     FROM processed_reviews
-    WHERE competitor_name = :c
+    WHERE competitor_name = :c AND {CUSTOMER_REVIEW}
 """
 
 
@@ -38,20 +30,20 @@ def _num(value: Any, digits: int = 3) -> float | None:
 
 
 def _summary(name: str) -> dict[str, Any]:
-    row = query_df(_SUMMARY_SQL, {
-        "c": name, "w": f"-{_WINDOW_DAYS} days", "w2": f"-{2 * _WINDOW_DAYS} days",
-    }).to_dict("records")[0]
+    row = query_df(_SUMMARY_SQL, {"c": name}).to_dict("records")[0]
     total = int(row["total"] or 0)
-    recent, prior = _num(row["recent_s"]), _num(row["prior_s"])
+    periods = compare_periods(name, _WINDOW_DAYS)
     return {
         "reviews_total": total,
         "synthetic_share": round(int(row["synthetic"] or 0) / total, 3) if total else 0.0,
-        "latest_date": row["latest_date"],
-        "reviews_30d": int(row["recent_n"] or 0),
-        "sentiment_30d": recent,
-        "sentiment_prev_30d": prior,
-        "sentiment_change": None if recent is None or prior is None else round(recent - prior, 3),
-        "rating_30d": _num(row["recent_r"], 2),
+        "latest_date": periods.anchor,
+        "reviews_30d": periods.reviews_current,
+        "sentiment_30d": _num(periods.sentiment.current),
+        "sentiment_prev_30d": _num(periods.sentiment.previous),
+        "sentiment_change": _num(periods.sentiment.change),
+        "sentiment_trend": periods.sentiment_trend,
+        "sources_left_out": list(periods.sentiment.excluded_sources),
+        "rating_30d": _num(periods.rating.current, 2),
     }
 
 

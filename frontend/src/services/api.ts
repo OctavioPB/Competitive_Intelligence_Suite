@@ -54,11 +54,14 @@ async function download(path: string, fallbackName: string): Promise<FileDownloa
 
 // ── TypeScript interfaces ─────────────────────────────────────────────────────
 
+/** `stable` means no clear change: the difference is within what chance explains. */
+export type Trend = 'rising' | 'stable' | 'declining' | 'insufficient_data'
+
 export interface PainPoint {
   topic_label: string
   mention_count: number
   avg_severity: number
-  trend_direction: 'rising' | 'stable' | 'declining'
+  trend_direction: Trend
 }
 
 export interface TimelineEntry {
@@ -77,11 +80,22 @@ export interface WishCluster {
   matched_feature: string | null
 }
 
+/** The stored review a quote was found in. */
+export interface QuoteSource {
+  review_id:    number
+  source:       string
+  date:         string | null
+  rating:       number | null
+  is_synthetic: boolean
+}
+
 export interface Objection {
   objection: string
   evidence: string
   counter: string
+  /** Empty when no stored review backs the objection. */
   proof_quote: string
+  quote_source: QuoteSource | null
 }
 
 export interface FeatureGap {
@@ -161,7 +175,13 @@ export interface Changes {
     anchor_date: string | null
     current:     WindowStats
     previous:    WindowStats
-    topics:      { new: TopicMove[]; rising: TopicMove[]; fading: TopicMove[] }
+    sentiment_trend:  Trend
+    /** Sources missing from one of the periods, so not part of the averages. */
+    sources_left_out: string[]
+    topics: {
+      new: TopicMove[]; rising: TopicMove[]; fading: TopicMove[]
+      no_clear_change: number; insufficient_data: number
+    }
   }
   battlecard: BattlecardChanges | null
   digest: {
@@ -187,8 +207,10 @@ export interface CompetitorComparison {
   sentiment_30d:      number | null
   sentiment_prev_30d: number | null
   sentiment_change:   number | null
+  sentiment_trend:    Trend
+  sources_left_out:   string[]
   rating_30d:         number | null
-  pain_points:        { topic: string; severity: number; mentions: number; trend: string }[]
+  pain_points:        { topic: string; severity: number; mentions: number; trend: Trend }[]
   churn:              { label: string; mention_pct: number; trend: string }[] | null
   timeline:           { month: string; avg_sentiment: number }[]
   active_alerts:      number
@@ -265,22 +287,28 @@ export interface SignalsRefreshReport {
 export interface ChurnBucket {
   category:        'pricing' | 'ux' | 'features' | 'support' | 'reliability'
   label:           string
+  complaints:      number
+  /** Share of all complaints in the window. */
   mention_pct:     number
-  trend_direction: 'worsening' | 'stable' | 'improving'
+  trend_direction: 'worsening' | 'stable' | 'improving' | 'insufficient_data'
   proof_quotes:    string[]
+  /** One per quote, in the same order. */
+  proof_quote_sources: QuoteSource[]
 }
 
 export interface ChurnAnalysis {
   competitor:               string
   generated_at:             string
   total_reviews_analysed:   number
+  total_complaints:         number
+  uncategorised_pct:        number
   buckets:                  ChurnBucket[]
 }
 
 export interface CompetitorBrief {
   name:              string
-  sentiment_delta:   number
-  sentiment_signal:  'improving' | 'declining' | 'stable'
+  sentiment_delta:   number | null
+  sentiment_signal:  'improving' | 'declining' | 'stable' | 'insufficient_data'
   top_pain:          string
   summary:           string
   action_bullets:    string[]
@@ -386,6 +414,8 @@ export interface ReviewQuery {
   month?: string
   sort?:  'negative' | 'positive' | 'recent'
   limit?: number
+  /** Only negative reviews, as Pain Points counts them. */
+  complaints?: boolean
 }
 
 export interface CompetitorDataStatus {
@@ -571,6 +601,7 @@ export const api = {
       if (query.month) params.set('month', query.month)
       if (query.sort) params.set('sort', query.sort)
       if (query.limit) params.set('limit', String(query.limit))
+      if (query.complaints) params.set('complaints', 'true')
       return request<ReviewList>(`/reviews?${params}`)
     },
   },
