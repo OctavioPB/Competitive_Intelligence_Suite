@@ -1,5 +1,5 @@
 # ── Core ─────────────────────────────────────────────────────────────────────
-anthropic>=0.98.0,<1.0.0   # schema-enforced responses (utils/llm.py)
+anthropic>=2.23.0,<3.0.0   # schema-enforced responses (utils/llm.py)
 pydantic>=2.7.0,<3.0.0
 python-dotenv>=1.2.4,<2.0.0
 
