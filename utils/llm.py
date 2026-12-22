@@ -4,6 +4,7 @@ import functools
 import json
 import logging
 import os
+import re
 import time
 from typing import Callable, TypeVar
 
@@ -129,6 +130,37 @@ def call_claude(
     if response.stop_reason == "max_tokens":
         logger.warning("%s response hit max_tokens=%d and was truncated.", label, max_tokens)
     return response.content[0].text
+
+
+# "73%", "12 percent", "45 enterprise customers" — claims about the data, unlike
+# "24/7 support" or "$20 a seat".
+_PERCENT_RE = re.compile(r"(\d[\d.,]*)\s?(?:%|percent\b)", re.IGNORECASE)
+_COUNT_RE = re.compile(
+    r"(\d[\d.,]*)\s+(?:[\w-]+\s+){0,2}?(?:reviews?|reviewers?|customers?|users?|mentions?|complaints?)\b",
+    re.IGNORECASE,
+)
+
+
+def _statistics(text: str) -> set[tuple[str, str]]:
+    return {
+        (kind, number.rstrip(".,").replace(",", ""))
+        for kind, pattern in (("percent", _PERCENT_RE), ("count", _COUNT_RE))
+        for number in pattern.findall(text)
+    }
+
+
+def drop_unsupported_statistics(text: object, prompt: str) -> str:
+    """Remove sentences that state a percentage or count the prompt never contained.
+
+    The model writes prose around numbers computed in code; a figure that was
+    not in its input is invented, whatever it says about it.
+    """
+    allowed = _statistics(prompt)
+    sentences = re.split(r"(?<=[.!?])\s+", str(text or "").strip())
+    kept = [s for s in sentences if _statistics(s) <= allowed]
+    if len(kept) < len(sentences):
+        logger.warning("Removed %d sentence(s) with figures not in the data.", len(sentences) - len(kept))
+    return " ".join(kept)
 
 
 def strip_code_fences(text: str) -> str:

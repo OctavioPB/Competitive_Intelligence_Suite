@@ -172,20 +172,41 @@ def _reviews(rows):
 
 class TestChanges:
     def test_review_windows_and_topics(self, db):
+        from modules.change_tracker import get_changes
+
+        _reviews(
+            [(2.0, "2026-01-05", "Support", 0.4)] * 14 + [(2.0, "2026-01-05", "Pricing", 0.5)] * 6
+            + [(1.0, "2026-01-14", "Outage", -0.6)] * 12 + [(1.0, "2026-01-13", "Pricing", -0.7)] * 7
+            + [(2.0, "2026-01-13", "Contact limits", -0.5)] * 2
+        )
+        data = get_changes("HubSpot", days=7)
+        r = data["reviews"]
+        assert r["anchor_date"] == "2026-01-14"
+        assert r["current"]["reviews"] == 21 and r["previous"]["reviews"] == 20
+        assert r["current"]["sentiment"] < 0 < r["previous"]["sentiment"]
+        assert r["sentiment_trend"] == "declining"
+        assert [t["topic"] for t in r["topics"]["new"]] == ["Outage"]
+        assert [t["topic"] for t in r["topics"]["fading"]] == ["Support"]
+        assert r["topics"]["rising"] == []                      # Pricing 6 → 7 is noise
+        assert (r["topics"]["no_clear_change"], r["topics"]["insufficient_data"]) == (1, 1)
+        assert any(h.startswith("Sentiment fell") for h in data["highlights"])
+        assert any("New complaint topic: Outage" in h for h in data["highlights"])
+
+    def test_a_missing_source_does_not_move_sentiment(self, db):
+        """Same g2 scores in both weeks; Trustpilot, all angry, is blocked in the second."""
+        from contextlib import closing
+
+        from database.db import get_conn
         from modules.change_tracker import review_changes
 
-        _reviews([
-            (4.0, "2026-01-03", "Support", 0.5), (4.0, "2026-01-04", "Pricing", 0.4),
-            (1.0, "2026-01-10", "Pricing", -0.6), (1.0, "2026-01-12", "Pricing", -0.7),
-            (2.0, "2026-01-13", "Contact limits", -0.5), (2.0, "2026-01-14", "Contact limits", -0.4),
-        ])
+        _reviews([(3.0, "2026-01-05", "Pricing", 0.2)] * 10 + [(3.0, "2026-01-14", "Pricing", 0.2)] * 10
+                 + [(1.0, "2026-01-06", "Pricing", -0.9)] * 10)
+        with closing(get_conn()) as conn, conn:
+            conn.execute("UPDATE processed_reviews SET source = 'trustpilot' WHERE rating = 1")
         r = review_changes("HubSpot", days=7)
-        assert r["anchor_date"] == "2026-01-14"
-        assert r["current"]["reviews"] == 4 and r["previous"]["reviews"] == 2
-        assert r["current"]["sentiment"] < 0 < r["previous"]["sentiment"]
-        assert [t["topic"] for t in r["topics"]["new"]] == ["Contact limits"]
-        assert [t["topic"] for t in r["topics"]["rising"]] == ["Pricing"]
-        assert [t["topic"] for t in r["topics"]["fading"]] == ["Support"]
+        assert r["current"]["sentiment"] == r["previous"]["sentiment"] == 0.2
+        assert r["current"]["rating"] == r["previous"]["rating"] == 3.0
+        assert r["sentiment_trend"] == "stable" and r["sources_left_out"] == ["trustpilot"]
 
     def test_battlecard_versions_are_diffed(self, db, tmp_path, monkeypatch):
         import modules.battlecard_generator as bg

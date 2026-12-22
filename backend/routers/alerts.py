@@ -46,7 +46,10 @@ def _demo_alerts() -> list[Alert]:
         Alert(
             trigger_type="sentiment_drop",
             competitor="Salesforce",
-            evidence_summary="Avg sentiment delta -0.71 in last 7 days (threshold: -0.5)",
+            evidence_summary=(
+                "Average sentiment fell from +0.31 to -0.40: last 7 days (15 reviews) vs the 30 before (22), "
+                "same source mix"
+            ),
             timestamp=ts,
             outreach_draft=(
                 "Hi [Name],\n\n"
@@ -108,7 +111,7 @@ def _demo_alerts() -> list[Alert]:
         Alert(
             trigger_type="review_spike",
             competitor="HubSpot",
-            evidence_summary="42 reviews in last 7 days vs expected 18.0 (2× spike threshold)",
+            evidence_summary="42 reviews in the last 7 days; the pace of the 30 days before suggests about 18.0",
             timestamp=ts,
             outreach_draft=(
                 "Hi [Name],\n\n"

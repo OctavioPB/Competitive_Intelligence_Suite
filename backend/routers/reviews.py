@@ -17,9 +17,10 @@ def list_reviews(
     month: str | None = Query(None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$", description="YYYY-MM"),
     sort: Literal["negative", "positive", "recent"] = "negative",
     limit: int = Query(10, ge=1, le=50),
+    complaints: bool = Query(False, description="Only negative reviews, as Pain Points counts them"),
 ):
     try:
-        result = get_reviews(known_competitor(competitor), topic, month, sort, limit)
+        result = get_reviews(known_competitor(competitor), topic, month, sort, limit, complaints)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {"competitor": competitor, "topic": topic, "month": month, **result}

@@ -61,7 +61,7 @@ const MODULES: { page: Page; title: string; desc: string }[] = [
   {
     page: 'churn',
     title: 'Churn Intelligence',
-    desc: 'See why users leave each competitor, bucketed with proof quotes.',
+    desc: 'See what each competitor\'s reviewers complain about, by category, with quotes.',
   },
   {
     page: 'signals',

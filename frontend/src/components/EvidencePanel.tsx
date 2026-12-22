@@ -85,17 +85,17 @@ export default function EvidencePanel({
   const [error, setError] = useState<string | null>(null)
   const [limit, setLimit] = useState(PAGE_SIZE)
 
-  const { topic, month, sort = 'negative' } = query
+  const { topic, month, sort = 'negative', complaints } = query
 
   useEffect(() => {
     let cancelled = false
     setError(null)
     api.reviews
-      .list(competitor, { topic, month, sort, limit })
+      .list(competitor, { topic, month, sort, limit, complaints })
       .then((r) => { if (!cancelled) setData(r) })
       .catch((err) => { if (!cancelled) setError(errorMessage(err, 'Could not load reviews.')) })
     return () => { cancelled = true }
-  }, [competitor, topic, month, sort, limit])
+  }, [competitor, topic, month, sort, limit, complaints])
 
   // Only show a response that belongs to the current selection.
   const current =

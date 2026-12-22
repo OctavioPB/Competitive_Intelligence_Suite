@@ -2,32 +2,34 @@
 
 import logging
 import os
+import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
-import pandas as pd
-
 from database.db import query_df
+from modules.evidence_stats import (
+    MIN_SENTIMENT_MOVE,
+    SENTIMENT_ALERT_ALPHA,
+    SPIKE_ALPHA,
+    spike_pvalue,
+)
 from modules.market_signals import hiring_signal_items, latest_pricing_change
+from modules.review_population import compare_periods
 from utils.llm import call_claude
 
 logger = logging.getLogger(__name__)
 
-_NEGATIVE_KEYWORDS = ["outage", "lawsuit", "layoffs", "breach", "downtime", "fired", "hack"]
-_SENTIMENT_DROP_THRESHOLD = -0.5
-_REVIEW_SPIKE_MULTIPLIER = 2.0
+_NEGATIVE_KEYWORDS = [
+    "outage", "outages", "lawsuit", "lawsuits", "layoff", "layoffs", "breach", "breaches",
+    "breached", "downtime", "fired", "hack", "hacks", "hacked",
+]
+# Whole words only: "hackathon" is not a hack.
+_NEGATIVE_NEWS_RE = re.compile(rf"\b(?:{'|'.join(_NEGATIVE_KEYWORDS)})\b", re.IGNORECASE)
 
-# SQL anchors on MAX(date) in the dataset so fixture data works correctly.
-_SENTIMENT_SQL = """
-    SELECT AVG(sentiment_delta) AS avg_delta
-    FROM processed_reviews
-    WHERE competitor_name = ?
-      AND date >= date(
-              (SELECT MAX(date) FROM processed_reviews WHERE competitor_name = ?),
-              '-7 days'
-          )
-"""
+_RECENT_DAYS = 7
+_BASELINE_DAYS = 30
 
+# Anchors on MAX(date) in the dataset so fixture data works correctly.
 _NEWS_SQL = """
     SELECT review_text, date
     FROM processed_reviews
@@ -40,30 +42,6 @@ _NEWS_SQL = """
           )
     ORDER BY date DESC
     LIMIT 50
-"""
-
-_SPIKE_RECENT_SQL = """
-    SELECT COUNT(*) AS count
-    FROM processed_reviews
-    WHERE competitor_name = ?
-      AND date >= date(
-              (SELECT MAX(date) FROM processed_reviews WHERE competitor_name = ?),
-              '-7 days'
-          )
-"""
-
-_SPIKE_BASELINE_SQL = """
-    SELECT COUNT(*) AS count
-    FROM processed_reviews
-    WHERE competitor_name = ?
-      AND date >= date(
-              (SELECT MAX(date) FROM processed_reviews WHERE competitor_name = ?),
-              '-37 days'
-          )
-      AND date < date(
-              (SELECT MAX(date) FROM processed_reviews WHERE competitor_name = ?),
-              '-7 days'
-          )
 """
 
 _OUTREACH_TEMPLATES: dict[str, str] = {
@@ -132,20 +110,20 @@ class Alert:
 
 
 def _check_sentiment_drop(competitor: str) -> Alert | None:
-    df = query_df(_SENTIMENT_SQL, (competitor, competitor))
-    if df.empty or pd.isna(df["avg_delta"].iloc[0]):
+    periods = compare_periods(competitor, _RECENT_DAYS, _BASELINE_DAYS, drop_only=True)
+    s, pvalue = periods.sentiment, periods.sentiment_pvalue
+    if pvalue is None or pvalue >= SENTIMENT_ALERT_ALPHA or s.change > -MIN_SENTIMENT_MOVE:
         return None
-    avg_delta = float(df["avg_delta"].iloc[0])
-    if avg_delta < _SENTIMENT_DROP_THRESHOLD:
-        return Alert(
-            trigger_type="sentiment_drop",
-            competitor=competitor,
-            evidence_summary=(
-                f"Avg sentiment delta {avg_delta:+.3f} in last 7 days "
-                f"(threshold: {_SENTIMENT_DROP_THRESHOLD})"
-            ),
-        )
-    return None
+    left_out = f"; {', '.join(s.excluded_sources)} left out, not in both periods" if s.excluded_sources else ""
+    return Alert(
+        trigger_type="sentiment_drop",
+        competitor=competitor,
+        evidence_summary=(
+            f"Average sentiment fell from {s.previous:+.2f} to {s.current:+.2f}: last {_RECENT_DAYS} days "
+            f"({s.n_current} reviews) vs the {_BASELINE_DAYS} before ({s.n_previous}), "
+            f"same source mix{left_out}"
+        ),
+    )
 
 
 def _check_negative_news(competitor: str) -> Alert | None:
@@ -153,8 +131,8 @@ def _check_negative_news(competitor: str) -> Alert | None:
     if df.empty:
         return None
     for _, row in df.iterrows():
-        text_lower = str(row["review_text"]).lower()
-        matched = [kw for kw in _NEGATIVE_KEYWORDS if kw in text_lower]
+        found = {m.lower() for m in _NEGATIVE_NEWS_RE.findall(str(row["review_text"]))}
+        matched = [kw for kw in _NEGATIVE_KEYWORDS if kw in found]
         if matched:
             headline = str(row["review_text"])[:120]
             return Alert(
@@ -170,30 +148,19 @@ def _check_negative_news(competitor: str) -> Alert | None:
 
 
 def _check_review_spike(competitor: str) -> Alert | None:
-    recent_df = query_df(_SPIKE_RECENT_SQL, (competitor, competitor))
-    baseline_df = query_df(_SPIKE_BASELINE_SQL, (competitor, competitor, competitor))
-
-    if recent_df.empty or baseline_df.empty:
+    periods = compare_periods(competitor, _RECENT_DAYS, _BASELINE_DAYS)
+    recent, baseline = periods.reviews_current, periods.reviews_previous
+    # With an empty baseline there is no usual pace to exceed, only a first import.
+    if not baseline or spike_pvalue(recent, baseline, _RECENT_DAYS, _BASELINE_DAYS) >= SPIKE_ALPHA:
         return None
-
-    recent_count = float(recent_df["count"].iloc[0])
-    baseline_count = float(baseline_df["count"].iloc[0])
-
-    # Baseline covers 30 days; daily_avg × 7 = expected 7-day volume
-    daily_avg = baseline_count / 30.0
-    expected_7d = daily_avg * 7
-
-    if expected_7d > 0 and recent_count > expected_7d * _REVIEW_SPIKE_MULTIPLIER:
-        return Alert(
-            trigger_type="review_spike",
-            competitor=competitor,
-            evidence_summary=(
-                f"{int(recent_count)} reviews in last 7 days vs "
-                f"expected {expected_7d:.1f} "
-                f"({_REVIEW_SPIKE_MULTIPLIER:.0f}× spike threshold)"
-            ),
-        )
-    return None
+    return Alert(
+        trigger_type="review_spike",
+        competitor=competitor,
+        evidence_summary=(
+            f"{recent} reviews in the last {_RECENT_DAYS} days; the pace of the {_BASELINE_DAYS} days "
+            f"before suggests about {baseline / _BASELINE_DAYS * _RECENT_DAYS:.1f}"
+        ),
+    )
 
 
 def _check_pricing_change(competitor: str) -> Alert | None:
@@ -259,9 +226,10 @@ def _build_slack_payload(alert: Alert) -> dict:
 def check_triggers(competitor_list: list[str]) -> list[Alert]:
     """Scan for every signal type across the given competitors.
 
-    Signal 1: avg sentiment_delta < -0.5 in last 7 days.
+    Signal 1: Sentiment of the last 7 days is lower than the 30 days before by
+              more than chance explains, with the same source mix in both.
     Signal 2: NewsAPI article containing a negative keyword in last 48 h.
-    Signal 3: Review count spike > 2× the 30-day daily average.
+    Signal 3: More reviews in the last 7 days than the 30 before make plausible.
     Signal 4: Pricing page changed in the last 14 days.
     Signal 5: Hiring wave in support, or a push on integration engineering.
 

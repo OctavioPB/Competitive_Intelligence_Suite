@@ -7,7 +7,7 @@ architecture; this file is the short list of rules.
 ## Commands
 
 ```bash
-pytest                         # 163 tests, ~25 s — no network, no real API calls
+pytest                         # 201 tests, ~40 s — no network, no real API calls
 ruff check .                   # rules in ruff.toml (bugs only, no style)
 cd frontend && npm run build   # strict tsc + vite build
 python scripts/check_live_sources.py   # hits the real websites; not part of CI on PRs
@@ -40,6 +40,11 @@ built by `scripts/seed_demo_db.py`; databases are git-ignored.
   SQL, file names or prompts. SQL is always parameterised.
 - **Time windows anchor on the latest stored date** (`MAX(date)` per competitor), not
   on today, so fixture data behaves like live data.
+- **Counting reviews:** build SQL from `modules/review_population.py` (`CUSTOMER_REVIEW`,
+  `COMPLAINT`, `IN_CURRENT`…) and compare periods with `compare_periods`. Anything called
+  rising, falling or a spike must come from `modules/evidence_stats.py`.
+- **Model output is never a source of numbers or quotes.** Compute figures in code; pass
+  quotes through `modules.quotes.verify_quote`, and render them with `displayable_quote`.
 - **Scrapers:** a blocked source raises `ScrapingError` and ingestion carries on with
   the others. Do not add anti-bot evasion (stealth flags, captcha solving, fake
   fingerprints) — G2 and Capterra are reported as blocked by design.

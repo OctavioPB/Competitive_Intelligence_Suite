@@ -10,11 +10,11 @@ Creates rivalsense_demo.db in the project root, seeded with:
 
 The "bad week" scenario injects:
 - 15 very negative Salesforce reviews dated 2025-12-26 to 2026-01-01
-  → triggers sentiment_drop alert (avg_delta < -0.5)
+  → triggers sentiment_drop alert (well below the 30 days before)
 - 1 Salesforce newsapi article with "outage" keyword dated 2025-12-31
   → triggers negative_news alert
 - 15 extra HubSpot reviews dated 2025-12-26 to 2026-01-01
-  → triggers review_spike alert (recent > 2× expected)
+  → triggers review_spike alert (far more than the 30 days before suggest)
 - A HubSpot pricing-page change on 2025-12-29 → pricing_change alert
 - Salesforce support-hiring wave + HubSpot integration hires → hiring_signal alerts
   (ingestion/signal_fixtures.py)
@@ -25,10 +25,6 @@ import logging
 import os
 import sys
 from pathlib import Path
-
-# Point db.py at the demo database BEFORE any project imports
-os.environ["DATABASE_URL"] = "rivalsense_demo.db"
-os.environ["DEMO_MODE"] = "false"
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
@@ -46,9 +42,8 @@ _BAD_WEEK_DATES = [
     "2025-12-29", "2025-12-30", "2025-12-31", "2026-01-01",
 ]
 
-# Positive reviews inserted 30-35 days before bad-week to create a high baseline.
-# Without this, the fixture data's existing negative reviews make the 30-day avg
-# already negative (~-0.39), which dampens the sentiment_delta to only ~-0.25.
+# Positive reviews inserted in the month before the bad week. The fixture data has
+# too few reviews there for a sentiment test (10 are needed in each window).
 _SALESFORCE_BASELINE_BOOST_DATES = [
     "2025-11-21", "2025-11-22", "2025-11-23", "2025-11-24", "2025-11-25",
     "2025-11-26", "2025-11-27", "2025-11-28", "2025-11-29", "2025-11-30",
@@ -118,6 +113,9 @@ _HUBSPOT_SPIKE_REVIEWS = [
 ]
 
 # ── Pre-built battlecard stubs (avoids Claude API calls during seeding) ───────
+# Only the prose is written here. "proof_excerpt" must be an exact excerpt of a
+# seeded review and "match" a phrase to count in them: quotes, evidence lines and
+# mention counts are looked up in the seeded database by _build_card().
 
 _STUB_BATTLECARDS: dict[str, dict] = {
     "Salesforce": {
@@ -133,99 +131,87 @@ _STUB_BATTLECARDS: dict[str, dict] = {
         "objections": [
             {
                 "objection": "We've invested years customising Salesforce — migration risk is too high.",
-                "evidence": "Pricing pain point — 42 mentions, severity 0.82 (rising ↑)",
                 "counter": (
                     "Our migration team handles the full data transfer and workflow rebuild with "
                     "a guaranteed 30-day parallel run. If anything breaks, we fix it before you "
                     "cut over — zero downside risk to your existing pipeline."
                 ),
-                "proof_quote": (
-                    "Every customisation in Salesforce requires an expensive consultant. "
-                    "I've spent $200/hour just to change a single workflow. That alone "
-                    "would make me recommend a competitor to anyone asking."
+                "proof_excerpt": (
+                    "Every customisation requires an expensive consultant. "
+                    "We can't change a single workflow without paying someone $200/hour."
                 ),
             },
             {
                 "objection": "Our enterprise requires the depth of features Salesforce provides.",
-                "evidence": "Learning curve pain point — 38 mentions, severity 0.76 (stable →)",
                 "counter": (
                     "Our enterprise tier matches Salesforce's core CRM feature set with native "
                     "AI lead scoring, territory management, and advanced reporting — all included "
                     "in the base price, not sold as separate add-ons."
                 ),
-                "proof_quote": (
-                    "Salesforce is so complex we had to hire a dedicated admin at $90k salary "
-                    "just to manage the platform. New hires consistently flag this in their "
-                    "onboarding feedback."
+                "proof_excerpt": (
+                    "Salesforce is so complex that we had to hire a dedicated admin just to manage the platform."
                 ),
             },
             {
                 "objection": "Salesforce has a large partner ecosystem we rely on.",
-                "evidence": "Integration pain point — 31 mentions, severity 0.71 (rising ↑)",
                 "counter": (
                     "We offer 200+ one-click native integrations covering your core stack — "
                     "no connector middleware required. For custom integrations, our REST API "
                     "has no daily call limits at the enterprise tier."
                 ),
-                "proof_quote": (
-                    "Integrating Salesforce with our ERP was a 6-month project that cost more "
-                    "than the annual license. The native connectors are poor and everything "
-                    "needs an expensive third-party connector."
+                "proof_excerpt": (
+                    "Integrating Salesforce with our ERP was a 6-month project that cost more than the annual license. "
+                    "The native connectors are poor."
                 ),
             },
             {
                 "objection": "Support quality concern — what happens when we have a critical issue?",
-                "evidence": "Support pain point — 29 mentions, severity 0.68 (stable →)",
                 "counter": (
                     "Every plan includes a named customer success manager and a 4-hour SLA "
                     "for critical issues — no additional tier required. Our average first "
                     "response time is 47 minutes across all severity levels."
                 ),
-                "proof_quote": (
-                    "A critical issue took 5 business days to get a response on, and that was "
-                    "with Salesforce Premium support. The support team routes tickets endlessly "
-                    "between teams with no resolution."
+                "proof_excerpt": (
+                    "A critical issue took 5 business days to get a response on, and that was with Premium support."
                 ),
             },
             {
                 "objection": "Field reps use the mobile app — is your mobile experience solid?",
-                "evidence": "Mobile app pain point — 24 mentions, severity 0.61 (stable →)",
                 "counter": (
                     "Our mobile app is a full-feature mirror of the desktop, with offline mode "
                     "for field reps who lose connectivity at customer sites — a capability "
                     "Salesforce charges separately for and still delivers inconsistently."
                 ),
-                "proof_quote": (
-                    "The Salesforce mobile app is a joke compared to desktop. No offline access "
-                    "means our field reps are stuck when they lose signal. We've had reps "
-                    "lose entire meeting notes because the app crashed on submit."
+                "proof_excerpt": (
+                    "The mobile app is a joke compared to the desktop version. "
+                    "You can't access most of the features your reps need in the field."
                 ),
             },
         ],
         "feature_gaps": [
             {
                 "gap": "Offline mobile access for field reps",
-                "frequency": 18,
+                "match": "offline",
                 "your_advantage": "Full offline mode included in all tiers — data syncs automatically when connectivity returns.",
             },
             {
                 "gap": "AI-powered email suggestions",
-                "frequency": 14,
+                "match": "email suggestion",
                 "your_advantage": "Native AI email suggestions trained on your company's top-performing sequences, included in Pro tier.",
             },
             {
                 "gap": "Transparent flat rate pricing",
-                "frequency": 11,
+                "match": "pricing was transparent",
                 "your_advantage": "Single flat monthly rate per seat — no add-ons, no surprise renewals, no per-module licensing.",
             },
             {
                 "gap": "Advanced reporting without enterprise plan",
-                "frequency": 9,
+                "match": "better reporting",
                 "your_advantage": "Full reporting suite including revenue attribution and custom dashboards available from Professional tier.",
             },
             {
                 "gap": "Workflow automation without consultants",
-                "frequency": 8,
+                "match": "expensive consultant",
                 "your_advantage": "Visual drag-and-drop automation builder — no Apex or Lightning knowledge required.",
             },
         ],
@@ -243,99 +229,87 @@ _STUB_BATTLECARDS: dict[str, dict] = {
         "objections": [
             {
                 "objection": "HubSpot's all-in-one marketing + CRM integration is hard to replace.",
-                "evidence": "Contact limits pain point — 44 mentions, severity 0.79 (rising ↑)",
                 "counter": (
                     "Our platform integrates CRM, marketing automation, and content management "
                     "natively — with unlimited contacts at every tier. You never pay more "
                     "because your pipeline grew."
                 ),
-                "proof_quote": (
-                    "We crossed 50k contacts and our bill nearly doubled overnight. "
-                    "The contact tier limits are designed to extract money — it's not a feature, "
-                    "it's a tax on growth."
+                "proof_excerpt": (
+                    "We crossed 50k contacts and our bill nearly doubled overnight."
                 ),
             },
             {
                 "objection": "We've built workflows in HubSpot that would be painful to rebuild.",
-                "evidence": "Automation pain point — 36 mentions, severity 0.72 (rising ↑)",
                 "counter": (
                     "Our migration service exports your HubSpot workflows and rebuilds them "
                     "in our builder in under 2 weeks, including branching logic and custom "
                     "triggers that HubSpot locks behind its Professional tier."
                 ),
-                "proof_quote": (
+                "proof_excerpt": (
                     "Workflow automation has too many restrictions on lower tiers. "
-                    "Branching logic requires Professional or higher — a feature that should "
-                    "be standard on any paid plan."
+                    "Branching logic requires Professional or higher."
                 ),
             },
             {
                 "objection": "HubSpot's reporting dashboards are familiar to our marketing team.",
-                "evidence": "Reporting pain point — 28 mentions, severity 0.65 (stable →)",
                 "counter": (
                     "Our reporting layer includes multi-touch attribution, revenue reporting, "
                     "and custom dashboard builder from the Professional tier — no Enterprise "
                     "upgrade required. Your team gets more insight at a lower price point."
                 ),
-                "proof_quote": (
-                    "HubSpot's reporting is surface-level at best. Custom reports require "
-                    "the Enterprise plan and even then the attribution modelling is weak. "
-                    "We had to build a separate BI dashboard to get the reports we needed."
+                "proof_excerpt": (
+                    "HubSpot's reporting is surface-level at best. "
+                    "Custom reports require the Enterprise plan and even then the attribution modelling is weak."
                 ),
             },
             {
                 "objection": "HubSpot support has been reliable for us.",
-                "evidence": "Support pain point — 22 mentions, severity 0.58 (stable →)",
                 "counter": (
                     "Every customer gets a named CSM and 24/7 live chat — not just the "
                     "top tier. Our NPS score is 72 vs the industry average of 43, "
                     "measured by G2 verified reviews."
                 ),
-                "proof_quote": (
+                "proof_excerpt": (
                     "Support quality depends entirely on which tier you're on. "
-                    "Free plan users are basically left to the knowledge base, and "
-                    "escalations to email support have 3-4 day response times."
+                    "Free plan users are basically left to the knowledge base."
                 ),
             },
             {
                 "objection": "HubSpot's email marketing tools are tightly integrated with CRM.",
-                "evidence": "Email limits pain point — 19 mentions, severity 0.55 (declining ↓)",
                 "counter": (
                     "Our email marketing is fully native with unlimited sends at Professional "
                     "tier — no monthly caps, no overage billing, no branding tax. "
                     "Deliverability is managed by our team with proactive domain monitoring."
                 ),
-                "proof_quote": (
-                    "The email sending limits are infuriating. We hit our monthly cap in the "
-                    "first week and had to buy overages. Removing HubSpot branding costs "
-                    "an extra $200/month — absurd for a paid plan."
+                "proof_excerpt": (
+                    "We hit our 5,000 email monthly cap in the first week and had to buy overages."
                 ),
             },
         ],
         "feature_gaps": [
             {
                 "gap": "Unlimited contacts without tier jumps",
-                "frequency": 22,
+                "match": "contact tier",
                 "your_advantage": "Flat-rate pricing with unlimited contacts — no billing shock when your pipeline grows.",
             },
             {
                 "gap": "Bulk workflow enrollment",
-                "frequency": 16,
+                "match": "bulk",
                 "your_advantage": "One-click bulk enrollment with full filter logic — enroll any segment instantly without re-importing.",
             },
             {
                 "gap": "Advanced reporting on Professional tier",
-                "frequency": 12,
+                "match": "custom reports",
                 "your_advantage": "Full multi-touch attribution and revenue reporting available from Professional, not Enterprise.",
             },
             {
                 "gap": "AI-powered lead scoring",
-                "frequency": 9,
+                "match": "lead scoring",
                 "your_advantage": "Native AI lead scoring trained on your historical conversion data, included from Professional tier.",
             },
             {
                 "gap": "Transparent API rate limits",
-                "frequency": 7,
+                "match": "rate limits",
                 "your_advantage": "Generous API limits with burst allowances — no daily cap surprises in large data operations.",
             },
         ],
@@ -353,100 +327,89 @@ _STUB_BATTLECARDS: dict[str, dict] = {
         "objections": [
             {
                 "objection": "Pipedrive's pipeline view is clean — we've built our process around it.",
-                "evidence": "Reporting pain point — 38 mentions, severity 0.74 (rising ↑)",
                 "counter": (
                     "Our pipeline view uses the same drag-and-drop card model Pipedrive popularised, "
                     "with the addition of native revenue forecasting, territory views, and custom "
                     "field filters — all in the same clean interface your reps already understand."
                 ),
-                "proof_quote": (
-                    "Pipedrive's reporting is embarrassingly basic. I can't get a simple forecast "
-                    "by region without exporting to Excel. The module hasn't changed in 3 years "
-                    "and basic pipeline analytics are completely missing."
+                "proof_excerpt": (
+                    "I can't get a simple forecast by region without exporting to Excel."
                 ),
             },
             {
                 "objection": "We use Zapier to fill Pipedrive's gaps — that works for us.",
-                "evidence": "Automation pain point — 31 mentions, severity 0.68 (stable →)",
                 "counter": (
                     "We replace your Zapier spend with native automations — branching logic, "
                     "multi-step workflows, and custom field triggers all built in. "
                     "The average Pipedrive customer saves $150/month in Zapier costs at migration."
                 ),
-                "proof_quote": (
-                    "We use Zapier for all our automation because Pipedrive's native tools are "
-                    "too limited. That's an extra $100/month just to cover basic workflow gaps "
-                    "that should be included in the core product."
+                "proof_excerpt": (
+                    "We use Zapier for all our automation because Pipedrive's native tools are too limited. "
+                    "That's an extra $100/month."
                 ),
             },
             {
                 "objection": "Pipedrive onboarding was easy — we don't want implementation complexity.",
-                "evidence": "Email marketing pain point — 26 mentions, severity 0.63 (rising ↑)",
                 "counter": (
                     "Our guided onboarding takes 2 weeks with a dedicated implementation "
                     "specialist. We import your Pipedrive data, rebuild your pipeline stages, "
                     "and train your team — before you're charged a single dollar."
                 ),
-                "proof_quote": (
-                    "There's no built-in email marketing in Pipedrive. Every campaign requires "
-                    "a third-party tool and the sync is always out of date. Email sequences "
-                    "are limited to simple linear flows."
+                "proof_excerpt": (
+                    "There's no built-in email marketing in Pipedrive. "
+                    "Every campaign requires a third-party tool and the sync is always out of date."
                 ),
             },
             {
                 "objection": "Pipedrive support has been responsive on our plan.",
-                "evidence": "Support pain point — 21 mentions, severity 0.57 (declining ↓)",
                 "counter": (
                     "We include a named customer success manager on all plans — no dedicated "
                     "account manager is gated behind a premium tier. Complex configuration "
                     "questions get answered within 4 hours, not days."
                 ),
-                "proof_quote": (
-                    "Customer support has gotten worse as the company grew. Response times on "
-                    "chat have gone from minutes to days. There's no dedicated account manager "
-                    "on standard plans — you're on your own for complex questions."
+                "proof_excerpt": (
+                    "Customer support has gotten worse as the company grew. "
+                    "Response times on chat have gone from minutes to days."
                 ),
             },
             {
                 "objection": "AI features are not critical for our sales process today.",
-                "evidence": "AI features pain point — 18 mentions, severity 0.52 (rising ↑)",
                 "counter": (
                     "Our AI lead scoring and deal health indicators are optional overlays — "
                     "they don't change your workflow, they just surface which deals need "
                     "attention. Teams that enable them report 23% higher close rates in "
                     "the first quarter."
                 ),
-                "proof_quote": (
-                    "Pipedrive has no AI-powered features. No lead scoring, no email suggestions, "
-                    "no deal health indicators. Competitors are shipping AI-powered forecasting "
-                    "and deal intelligence — Pipedrive is falling behind significantly."
+                "proof_excerpt": (
+                    "Pipedrive has no AI-powered features. "
+                    "No lead scoring, no email suggestions, no deal health indicators."
                 ),
             },
         ],
         "feature_gaps": [
             {
                 "gap": "Advanced reporting and revenue forecasting",
-                "frequency": 20,
+                "match": "forecast by region",
                 "your_advantage": "Native revenue forecasting by region, rep, and product line — no Excel export required.",
             },
             {
                 "gap": "Built-in email marketing with branching sequences",
-                "frequency": 15,
+                "match": "email marketing",
                 "your_advantage": "Full email sequence builder with branching logic, A/B testing, and deliverability monitoring included.",
             },
             {
                 "gap": "AI-powered lead scoring",
-                "frequency": 11,
+                "match": "lead scoring",
                 "your_advantage": "AI lead scoring trained on your historical win/loss data — surfaces your most likely converters.",
             },
             {
                 "gap": "Workflow automation with custom field triggers",
-                "frequency": 9,
+                "match": "custom field changes",
                 "your_advantage": "Trigger automations on any custom field change — no Zapier required for complex multi-step flows.",
             },
             {
                 "gap": "Offline mobile access",
-                "frequency": 7,
+                "match": "offline",
                 "your_advantage": "Full offline mobile mode — reps can log calls, update deals, and capture notes without connectivity.",
             },
         ],
@@ -513,8 +476,7 @@ def _seed_bad_week() -> None:
     rng = random.Random(99)
 
     # Salesforce: 15 positive reviews dated 30-40 days BEFORE the bad week.
-    # This lifts the 30-day rolling baseline to ~+0.7 so the bad-week drop
-    # produces sentiment_delta < -0.5 (threshold for the alert to fire).
+    # They give the 30 days before it a high, large enough baseline to test against.
     boost_rows = []
     for i, text in enumerate(_SALESFORCE_POSITIVE_REVIEWS):
         date = _SALESFORCE_BASELINE_BOOST_DATES[i % len(_SALESFORCE_BASELINE_BOOST_DATES)]
@@ -611,14 +573,66 @@ def _seed_history() -> None:
     logger.info("History seeded: %s", seed_history())
 
 
+_EXCERPT_SQL = """
+    SELECT review_id, source, date, rating, is_synthetic, competitor_name, review_text, topic_label
+    FROM processed_reviews
+    WHERE competitor_name = ? AND instr(review_text, ?) > 0 AND date <= ?
+    ORDER BY (topic_cluster >= 0) DESC, date DESC
+    LIMIT 1
+"""
+
+
+def _build_card(stub: dict) -> dict:
+    """Fill a stub's quotes and figures from the seeded reviews."""
+    from database.db import query_rows
+    from modules.battlecard_generator import evidence_line
+    from modules.pain_point_radar import get_pain_points
+    from modules.quotes import verify_quote
+    from modules.review_population import CUSTOMER_REVIEW
+
+    name, day = stub["competitor"], stub["generated_at"][:10]
+    pains = {p["topic_label"]: p for p in get_pain_points(name, top_n=100).to_dict("records")}
+
+    objections = []
+    for o in stub["objections"]:
+        rows = query_rows(_EXCERPT_SQL, (name, o["proof_excerpt"], day))
+        verified = verify_quote(o["proof_excerpt"], rows[0]["review_id"], name, rows) if rows else None
+        if verified is None:
+            raise ValueError(f"[{name}] No seeded review contains: {o['proof_excerpt']}")
+        pain = pains.get(rows[0]["topic_label"])
+        objections.append({
+            "objection": o["objection"],
+            "evidence": evidence_line(
+                pain["topic_label"], pain["mention_count"], pain["avg_severity"], pain["trend_direction"],
+            ) if pain else "",
+            "counter": o["counter"],
+            "proof_quote": verified[0],
+            "quote_source": verified[1],
+        })
+
+    gaps = []
+    for g in stub["feature_gaps"]:
+        n = query_rows(
+            f"""SELECT COUNT(*) AS n FROM processed_reviews
+                WHERE competitor_name = ? AND {CUSTOMER_REVIEW} AND instr(lower(review_text), ?) > 0""",
+            (name, g["match"]),
+        )[0]["n"]
+        if n:       # a gap no seeded review mentions has nothing behind it
+            gaps.append({"gap": g["gap"], "frequency": n, "your_advantage": g["your_advantage"]})
+    gaps.sort(key=lambda g: -g["frequency"])
+
+    return {**stub, "objections": objections, "feature_gaps": gaps}
+
+
 def _write_battlecard_stubs() -> None:
-    """Write pre-built battlecard JSON stubs to outputs/battlecards/."""
+    """Write the pre-built battlecards, with quotes and figures from the seeded reviews, to outputs/battlecards/."""
     from modules.battlecard_generator import _BATTLECARD_DIR, battlecard_to_markdown
 
     battlecard_dir = _BATTLECARD_DIR
     battlecard_dir.mkdir(parents=True, exist_ok=True)
 
-    for competitor, card in _STUB_BATTLECARDS.items():
+    for competitor, stub in _STUB_BATTLECARDS.items():
+        card = _build_card(stub)
         slug = competitor.lower().replace(" ", "_")
         payload = json.dumps(card, indent=2, ensure_ascii=False)
 
@@ -652,6 +666,11 @@ def _print_summary() -> None:
 
 
 def main() -> None:
+    # Here, not at import time: importing this file must never redirect the
+    # caller (a test, for example) to the real demo database.
+    os.environ["DATABASE_URL"] = "rivalsense_demo.db"
+    os.environ["DEMO_MODE"] = "false"
+
     logger.info("=== RivalSense Demo DB Seeder ===")
     logger.info("Target: rivalsense_demo.db")
 

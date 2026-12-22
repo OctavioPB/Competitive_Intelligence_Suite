@@ -15,10 +15,15 @@ function signalColor(signal: string): string {
   return 'var(--gold)'
 }
 
+/** "+0.120", or why there is no number. */
+function deltaText(brief: CompetitorBrief): string {
+  const d = brief.sentiment_delta
+  if (d === null || brief.sentiment_signal === 'insufficient_data') return 'not enough data'
+  return `${d >= 0 ? '+' : ''}${d.toFixed(3)}`
+}
+
 function CompetitorBriefCard({ brief }: { brief: CompetitorBrief }) {
   const color  = signalColor(brief.sentiment_signal)
-  const delta  = brief.sentiment_delta
-  const sign   = delta >= 0 ? '+' : ''
 
   return (
     <div style={{ ...card, padding: 28, display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -37,7 +42,7 @@ function CompetitorBriefCard({ brief }: { brief: CompetitorBrief }) {
             Sentiment Δ
           </div>
           <div style={{ fontFamily: 'var(--fd)', fontSize: 22, fontWeight: 300, color }}>
-            {sign}{delta.toFixed(3)}
+            {deltaText(brief)}
           </div>
         </div>
       </div>
@@ -83,7 +88,7 @@ function buildMarkdown(digest: DigestReport): string {
   ]
   for (const c of digest.per_competitor) {
     lines.push(`## ${c.name}`)
-    lines.push(`**Sentiment Δ:** ${c.sentiment_delta >= 0 ? '+' : ''}${c.sentiment_delta.toFixed(3)} (${c.sentiment_signal})`)
+    lines.push(`**Sentiment Δ:** ${deltaText(c)}${c.sentiment_signal === 'insufficient_data' ? '' : ` (${c.sentiment_signal})`}`)
     lines.push(`**Top pain:** ${c.top_pain}`)
     lines.push('')
     lines.push(c.summary)

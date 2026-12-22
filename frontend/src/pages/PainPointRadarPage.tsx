@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import { useAppStore } from '../stores/appStore'
 import { api } from '../services/api'
-import type { PainPoint } from '../services/api'
+import type { PainPoint, Trend } from '../services/api'
 import Eyebrow from '../components/Eyebrow'
 import Spinner from '../components/Spinner'
 import KpiCard from '../components/KpiCard'
@@ -10,6 +10,7 @@ import CompetitorSelect from '../components/CompetitorSelect'
 import StatusBadge from '../components/StatusBadge'
 import EvidencePanel from '../components/EvidencePanel'
 import { heroStyle, thStyle } from '../styles/shared'
+import { TREND_LABELS } from '../utils/evidence'
 
 const BAR_COLORS = ['#003366', '#1a4d80', '#336699', '#99bbdd', '#c8982a']
 
@@ -21,12 +22,15 @@ function severityBadgeProps(sev: number) {
   return { label: 'Low', color: 'var(--status-green)', bg: 'var(--status-green-bg)' }
 }
 
-function trendBadgeProps(dir: string) {
+function trendBadgeProps(dir: Trend) {
+  const label = TREND_LABELS[dir]
   if (dir === 'rising')
-    return { label: 'Rising', color: 'var(--status-green)', bg: 'var(--status-green-bg)' }
+    return { label, color: 'var(--status-green)', bg: 'var(--status-green-bg)' }
   if (dir === 'declining')
-    return { label: 'Declining', color: 'var(--status-red)', bg: 'var(--status-red-bg)' }
-  return { label: 'Stable', color: 'var(--primary-60)', bg: 'var(--primary-10)' }
+    return { label, color: 'var(--status-red)', bg: 'var(--status-red-bg)' }
+  if (dir === 'insufficient_data')
+    return { label, color: 'var(--mid)', bg: 'transparent' }
+  return { label, color: 'var(--primary-60)', bg: 'var(--primary-10)' }
 }
 
 function PainBarChart({ points }: { points: PainPoint[] }) {
@@ -153,8 +157,8 @@ export default function PainPointRadarPage() {
               maxWidth: 560,
             }}
           >
-            Rank competitor pain points by mention frequency, severity, and trend
-            direction — so you know exactly where to position your product.
+            Rank what reviewers complain about by severity, with trends that are
+            more than chance — so you know where to position your product.
           </p>
         </div>
       </div>
@@ -206,9 +210,9 @@ export default function PainPointRadarPage() {
                 }}
               >
                 <KpiCard
-                  label="Total Mentions"
+                  label="Complaints"
                   value={totalMentions.toLocaleString()}
-                  sub="across all pain points"
+                  sub="across these pain points"
                 />
                 <KpiCard
                   label="Avg Severity"
@@ -218,7 +222,7 @@ export default function PainPointRadarPage() {
                 <KpiCard
                   label="Rising Topics"
                   value={String(risingCount)}
-                  sub="trending upward"
+                  sub="beyond chance, last 30 days"
                   valueColor="var(--status-red)"
                 />
                 <KpiCard
@@ -230,7 +234,7 @@ export default function PainPointRadarPage() {
 
               {/* Bar chart */}
               <section>
-                <Eyebrow>Mention Volume</Eyebrow>
+                <Eyebrow>Complaint Volume</Eyebrow>
                 <h2
                   style={{
                     fontFamily: 'var(--fd)',
@@ -240,7 +244,7 @@ export default function PainPointRadarPage() {
                     marginBottom: 20,
                   }}
                 >
-                  Pain points by <em style={{ fontStyle: 'italic', color: 'var(--gold)' }}>mention count</em>
+                  Pain points by <em style={{ fontStyle: 'italic', color: 'var(--gold)' }}>number of complaints</em>
                 </h2>
                 <div
                   style={{
@@ -270,7 +274,9 @@ export default function PainPointRadarPage() {
                   Pain point <em style={{ fontStyle: 'italic', color: 'var(--gold)' }}>breakdown</em>
                 </h2>
                 <p style={{ fontFamily: 'var(--fb)', fontSize: 12, color: 'var(--mid)', margin: '-12px 0 16px' }}>
-                  Click a pain point to read the reviews behind it.
+                  Click a pain point to read the reviews behind it. Only negative reviews count. A trend compares
+                  the last 30 days with the 30 before: it needs at least 10 complaints in those 60 days and a change larger than
+                  chance explains. Severity is pulled towards the average for topics with few complaints.
                 </p>
                 <div
                   style={{
@@ -285,7 +291,7 @@ export default function PainPointRadarPage() {
                       <tr style={{ backgroundColor: 'var(--primary)' }}>
                         <th style={thStyle}>Pain Point</th>
                         <th style={{ ...thStyle, textAlign: 'right' }}>
-                          Mentions
+                          Complaints
                         </th>
                         <th style={thStyle}>Severity</th>
                         <th style={thStyle}>Trend</th>
@@ -353,7 +359,7 @@ export default function PainPointRadarPage() {
                 <EvidencePanel
                   key={`${competitor}|${selectedTopic}`}
                   competitor={competitor}
-                  query={{ topic: selectedTopic, sort: 'negative' }}
+                  query={{ topic: selectedTopic, sort: 'negative', complaints: true }}
                   title={selectedTopic.replace(/_/g, ' ')}
                   onClose={() => setSelectedTopic(null)}
                 />

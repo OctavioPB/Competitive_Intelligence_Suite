@@ -177,16 +177,12 @@ def compute_sentiment_delta(
         index=pd.DatetimeIndex(dates.to_numpy()[valid]),
     ).sort_index(kind="stable")
 
-    rolling_avg = (
-        work["score"]
-        .rolling(window=f"{window_days}D", min_periods=1)
-        .mean()
-        .shift(1)   # shift so each row sees prior-window avg, not including itself
-        .fillna(0.0)
-    )
+    # closed="left" leaves out the review itself and anything from the same day.
+    # An empty window gives NaN: nothing to compare with, so no change.
+    prior_avg = work["score"].rolling(window=f"{window_days}D", closed="left", min_periods=1).mean()
 
     deltas = np.zeros(len(scores_df), dtype=float)
-    deltas[work["pos"].to_numpy()] = (work["score"] - rolling_avg).to_numpy()
+    deltas[work["pos"].to_numpy()] = (work["score"] - prior_avg).fillna(0.0).to_numpy()
     return pd.Series(deltas, index=scores_df.index, name="sentiment_delta")
 
 

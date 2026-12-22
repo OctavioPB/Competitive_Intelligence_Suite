@@ -142,6 +142,17 @@ class TestSentimentScoring:
         assert len(deltas) == len(_FIXTURE_REVIEWS)
         assert deltas.dtype == float
 
+    def test_sentiment_delta_is_zero_without_a_prior_window(self) -> None:
+        from pipeline.sentiment import compute_sentiment_delta
+
+        df = pd.DataFrame({
+            "date": ["2025-06-01", "2025-06-01", "2025-06-10", "2025-12-01", None],
+            "sentiment_score": [0.8, 0.4, -0.4, -0.9, 0.5],
+        })
+        deltas = compute_sentiment_delta(df)
+        # First day: nothing before it. December: nothing in the 30 days before it.
+        assert deltas.round(6).tolist() == [0.0, 0.0, -1.0, 0.0, 0.0]
+
 
 class TestWishPhraseExtraction:
     def test_wish_phrase_detected(self) -> None:

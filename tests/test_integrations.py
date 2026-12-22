@@ -70,6 +70,16 @@ class TestBattlecardExport:
         assert mime == "text/html"
         assert "<script>alert(1)</script>" not in html and "&lt;script&gt;" in html
         assert "@media print" in html
+        assert 'class="quote"' not in html          # "q" has no source review: hidden, with no empty marks
+
+    def test_verified_quote_is_attributed(self, monkeypatch) -> None:
+        from outputs import pdf_export
+
+        monkeypatch.setattr(pdf_export, "_WEASYPRINT_AVAILABLE", False)
+        source = {"review_id": 7, "source": "g2", "date": "2025-12-30", "rating": 1.4, "is_synthetic": True}
+        card = {**self._CARD, "objections": [{**self._CARD["objections"][0], "quote_source": source}]}
+        html = pdf_export.generate_pdf_bytes(card)[0].decode("utf-8")
+        assert '"q"' in html and "g2 · 2025-12-30 · 1.4/5 · sample data" in html
 
     def test_export_filename(self) -> None:
         from outputs.pdf_export import export_filename

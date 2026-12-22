@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { api } from '../services/api'
-import type { Changes, TopicMove, WindowStats } from '../services/api'
+import type { Changes, TopicMove, Trend, WindowStats } from '../services/api'
 import Eyebrow from '../components/Eyebrow'
 import Spinner from '../components/Spinner'
 import Toast from '../components/Toast'
@@ -9,6 +9,7 @@ import CompetitorSelect from '../components/CompetitorSelect'
 import { errorMessage, useToast } from '../hooks/useToast'
 import { useAppStore } from '../stores/appStore'
 import { heroStyle, card } from '../styles/shared'
+import { leftOutNote } from '../utils/evidence'
 
 const WINDOWS = [7, 14, 30] as const
 
@@ -51,7 +52,9 @@ function Delta({ before, after, digits = 2, higherIsBetter = true, signed = fals
   )
 }
 
-function ReviewStats({ current, previous }: { current: WindowStats; previous: WindowStats }) {
+function ReviewStats({ current, previous, trend, leftOut }: {
+  current: WindowStats; previous: WindowStats; trend: Trend; leftOut: string[]
+}) {
   const rows: [string, ReactNode][] = [
     ['Reviews', <Delta key="n" before={previous.reviews} after={current.reviews} digits={0} higherIsBetter={false} />],
     ['Avg sentiment', <Delta key="s" before={previous.sentiment} after={current.sentiment} signed />],
@@ -65,6 +68,15 @@ function ReviewStats({ current, previous }: { current: WindowStats; previous: Wi
           {value}
         </div>
       ))}
+      {trend === 'stable' && (
+        <span style={{ ...muted, fontSize: 11 }}>The sentiment difference is within what chance explains.</span>
+      )}
+      {trend === 'insufficient_data' && (
+        <span style={{ ...muted, fontSize: 11 }}>
+          Too few reviews to tell whether sentiment really changed (10 are needed in each period).
+        </span>
+      )}
+      {leftOutNote(leftOut) && <span style={{ ...muted, fontSize: 11 }}>{leftOutNote(leftOut)}</span>}
       <span style={{ ...muted, fontSize: 11 }}>
         More reviews is shown in red: for a competitor, a jump in reviews is usually a jump in complaints.
       </span>
@@ -199,7 +211,7 @@ export default function ChangesPage() {
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 20 }}>
                 <Card title="Reviews" note={`${data.window_days} days vs the ${data.window_days} before`}>
-                  <ReviewStats current={r.current} previous={r.previous} />
+                  <ReviewStats current={r.current} previous={r.previous} trend={r.sentiment_trend} leftOut={r.sources_left_out} />
                 </Card>
                 <Card title="Complaint topics">
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14 }}>
@@ -207,6 +219,11 @@ export default function ChangesPage() {
                     <TopicList title="Rising" items={r.topics.rising} color="var(--status-orange)" />
                     <TopicList title="Fading" items={r.topics.fading} color="var(--status-green)" />
                   </div>
+                  <p style={{ ...muted, fontSize: 11, margin: '14px 0 0', lineHeight: 1.5 }}>
+                    Only changes larger than chance explains are listed. Other topics with complaints:{' '}
+                    {r.topics.no_clear_change} with no clear change, {r.topics.insufficient_data} with fewer than 10
+                    complaints. A longer window shows more.
+                  </p>
                 </Card>
               </div>
 
