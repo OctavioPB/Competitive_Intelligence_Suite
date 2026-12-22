@@ -124,13 +124,14 @@ def validate_competitor(data: dict[str, Any]) -> CompetitorConfig:
         out[field] = value
     out["reddit_keywords"] = _keywords(data.get("reddit_keywords"))
 
-    urls = data.get("pricing_urls") or []
-    if isinstance(urls, str):
-        urls = [u for u in urls.splitlines() if u.strip()]
-    if len(urls) > 5:
-        raise SettingsError("pricing_urls: at most 5")
-    if urls:
-        out["pricing_urls"] = [_https_url(u, "pricing_urls") for u in urls]
+    for field in ("pricing_urls", "product_pages"):
+        urls = data.get(field) or []
+        if isinstance(urls, str):
+            urls = [u for u in urls.splitlines() if u.strip()]
+        if len(urls) > 5:
+            raise SettingsError(f"{field}: at most 5")
+        if urls:
+            out[field] = [_https_url(u, field) for u in urls]
 
     careers = data.get("careers")
     if careers and (careers.get("provider") or careers.get("board")):

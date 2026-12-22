@@ -17,6 +17,8 @@ const BADGE_MAP: Record<string, { label: string; color: string; bg: string }> = 
   review_spike: { label: 'Review Spike', color: 'var(--status-purple)', bg: 'var(--status-purple-bg)' },
   pricing_change: { label: 'Pricing Change', color: 'var(--status-green)', bg: 'var(--status-green-bg)' },
   hiring_signal: { label: 'Hiring Signal', color: 'var(--primary-60)', bg: 'var(--primary-10)' },
+  product_change: { label: 'Product Change', color: 'var(--status-purple)', bg: 'var(--status-purple-bg)' },
+  battlecard_stale: { label: 'Battlecard may be stale', color: 'var(--status-orange)', bg: 'var(--status-orange-bg)' },
 }
 
 const STATUS_LABEL: Record<AlertStatus, string> = { new: 'New', seen: 'Seen', dismissed: 'Dismissed' }
@@ -138,7 +140,9 @@ function AlertCard({ alert, onChange }: { alert: Alert; onChange: (a: Alert) => 
 
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'flex-start' }}>
         {/* Outreach section */}
-        {draft ? (
+        {alert.trigger_type === 'battlecard_stale' ? (
+          <span style={{ fontFamily: 'var(--fb)', fontSize: 12, color: 'var(--mid)' }}>For your team: check the claim, then regenerate the battlecard if it is wrong.</span>
+        ) : draft ? (
           <div style={{ flex: 1, minWidth: 260 }}>
             <button onClick={() => setExpanded((o) => !o)} style={{ ...smallBtn, marginBottom: expanded ? 10 : 0 }}>
               {expanded ? 'Hide' : 'View'} outreach draft ▾

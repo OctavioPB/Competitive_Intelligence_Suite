@@ -15,7 +15,7 @@
 | M07 | **Churn Intelligence** | Sorts what unhappy reviewers complain about into 5 categories, with counted shares, trends and verified quotes |
 | M08 | **Intelligence Digest** | Claude-synthesised weekly executive brief across all competitors — one page, three action bullets each |
 | M09 | **Outreach Composer** | Generates personalised email, LinkedIn DM, and cold call bullets from a prospect's complaint |
-| M10 | **Market Signals** | Watches competitor pricing pages for price changes and their job boards for support or integration hiring waves |
+| M10 | **Market Signals** | Watches competitor pricing pages for price changes, product pages for releases that may make a battlecard wrong, and job boards for support or integration hiring waves |
 
 Daily-workflow views on top of the modules:
 

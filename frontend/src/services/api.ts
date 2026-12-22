@@ -123,6 +123,8 @@ export type AlertType =
   | 'review_spike'
   | 'pricing_change'
   | 'hiring_signal'
+  | 'product_change'
+  | 'battlecard_stale'
 
 export type AlertStatus = 'new' | 'seen' | 'dismissed'
 
@@ -281,9 +283,36 @@ export interface HiringOverview {
   category_labels:   Record<RoleCategory, string>
 }
 
+export interface PageChange {
+  kind:    string
+  aspect:  string
+  summary: string
+  excerpt: string
+  /** Claims on the battlecard this change seems to undo. */
+  undoes:  { kind: 'gap' | 'counter'; text: string }[]
+}
+
+export interface ProductPage {
+  url:             string
+  monitored_since: string
+  last_checked:    string
+  in_trial:        boolean
+  is_synthetic:    boolean
+  /** `changes` is null until Claude has read the difference. */
+  versions:        { date: string; added: string[]; removed: string[]; changes: PageChange[] | null }[]
+}
+
+export interface ProductOverview {
+  competitor:     string
+  pages:          ProductPage[]
+  monitored_urls: string[]
+  kind_labels:    Record<string, string>
+}
+
 export interface SignalsRefreshReport {
   competitor: string
   pricing:    { url: string; status: 'first' | 'unchanged' | 'changed'; price_points: number; rendered: boolean; changes: string[] }[]
+  product:    { url: string; status: 'first' | 'unchanged' | 'changed'; added: number; removed: number }[]
   jobs:       { source: string; seen: number; new: number } | null
   errors:     string[]
   headless_browser: boolean
@@ -479,6 +508,7 @@ export interface CompetitorSettings {
   trustpilot_slug: string
   reddit_keywords: string[]
   pricing_urls?:   string[]
+  product_pages?:  string[]
   careers?:        { provider: string; board: string }
   app_store_id?:   number
   capterra_url?:   string
@@ -685,6 +715,8 @@ export const api = {
       request<PricingOverview>(`/signals/pricing?competitor=${encodeURIComponent(competitor)}`),
     hiring: (competitor: string) =>
       request<HiringOverview>(`/signals/hiring?competitor=${encodeURIComponent(competitor)}`),
+    product: (competitor: string) =>
+      request<ProductOverview>(`/signals/product?competitor=${encodeURIComponent(competitor)}`),
     refresh: (competitor: string) =>
       request<SignalsRefreshReport>('/signals/refresh', {
         method: 'POST',

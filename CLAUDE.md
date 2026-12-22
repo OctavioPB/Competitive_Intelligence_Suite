@@ -19,7 +19,7 @@ built by `scripts/seed_demo_db.py`; databases are git-ignored.
 
 ## Layout
 
-- `ingestion/` scrapers → `reviews`; `run_signals.py` → `pricing_snapshots`, `job_postings`
+- `ingestion/` scrapers → `reviews`; `run_signals.py` → `pricing_snapshots`, `page_snapshots`, `job_postings`
 - `pipeline/` NLP (BERTopic, sentiment, spaCy) → `processed_reviews`
 - `modules/` one file per feature (M01–M10); `backend/routers/` one router per module
 - `frontend/src/services/api.ts` is the only place that calls the API

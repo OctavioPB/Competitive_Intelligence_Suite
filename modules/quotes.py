@@ -54,6 +54,27 @@ def _cuts_a_word(text: str, start: int, end: int) -> bool:
     return before or after
 
 
+def find_excerpt(quote: str, source_text: str) -> str | None:
+    """The part of ``source_text`` that ``quote`` copies exactly, or None.
+
+    Only whitespace and the style of quotation marks may differ.
+    """
+    text = " ".join(source_text.split())
+    haystack = text.translate(_QUOTE_MARKS)
+    wanted = " ".join(quote.split()).translate(_QUOTE_MARKS)
+    # Models often wrap the excerpt in its own quotation marks.
+    for candidate in (wanted, wanted.strip("\"' ")):
+        if len(candidate) < MIN_QUOTE_CHARS:
+            continue
+        start = haystack.find(candidate)
+        while start != -1:
+            end = start + len(candidate)
+            if not _cuts_a_word(haystack, start, end):
+                return text[start:end]
+            start = haystack.find(candidate, start + 1)
+    return None
+
+
 def verify_quote(
     quote: Any, review_id: Any, competitor: str, sent: list[dict[str, Any]],
 ) -> tuple[str, dict[str, Any]] | None:
@@ -74,20 +95,8 @@ def verify_quote(
     if review is None or review["competitor_name"] != competitor:
         return None
 
-    text = " ".join(review["review_text"].split())
-    haystack = text.translate(_QUOTE_MARKS)
-    wanted = " ".join(quote.split()).translate(_QUOTE_MARKS)
-    # Models often wrap the excerpt in its own quotation marks.
-    for candidate in (wanted, wanted.strip("\"' ")):
-        if len(candidate) < MIN_QUOTE_CHARS:
-            continue
-        start = haystack.find(candidate)
-        while start != -1:
-            end = start + len(candidate)
-            if not _cuts_a_word(haystack, start, end):
-                return text[start:end], quote_source(review)
-            start = haystack.find(candidate, start + 1)
-    return None
+    excerpt = find_excerpt(quote, review["review_text"])
+    return (excerpt, quote_source(review)) if excerpt else None
 
 
 def quote_source(review: dict[str, Any]) -> dict[str, Any]:

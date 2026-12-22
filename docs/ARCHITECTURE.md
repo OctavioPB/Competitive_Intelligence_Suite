@@ -10,7 +10,9 @@
 │  G2 · Capterra · Trustpilot · App Store · Reddit · NewsAPI      │
 │  ingestion/run_ingestion.py  →  SQLite: reviews                 │
 │  Pricing pages · job boards (Greenhouse/Lever/Ashby/Workday)    │
-│  ingestion/run_signals.py  →  pricing_snapshots, job_postings   │
+│  Changelog, release-notes and status pages                      │
+│  ingestion/run_signals.py  →  pricing_snapshots, page_snapshots,│
+│                               job_postings                      │
 └──────────────────────────┬──────────────────────────────────────┘
                            ▼
 ┌─────────────────────────────────────────────────────────────────┐
@@ -41,7 +43,7 @@ rivalsense/
 ├── ingestion/
 │   ├── run_ingestion.py       # CLI orchestrator (--use-fixtures for synthetic data)
 │   ├── fixtures.py            # Deterministic synthetic review generator
-│   ├── run_signals.py         # Pricing pages + job boards → market-signal tables
+│   ├── run_signals.py         # Pricing + product pages, job boards → market-signal tables
 │   ├── signal_fixtures.py     # Sample pricing change + hiring waves for the demo DB
 │   ├── history_fixtures.py    # Earlier battlecard version + two weekly digests for the demo
 │   ├── browser.py             # Static fetch → headless Chromium fallback, anti-bot wall detection
@@ -50,6 +52,7 @@ rivalsense/
 │   ├── scraper_capterra.py
 │   ├── scraper_appstore.py    # Apple's public customer-reviews feed
 │   ├── scraper_pricing.py     # Price points with plan + unit context
+│   ├── scraper_product_pages.py # Text blocks of changelogs, feeds and status pages
 │   ├── scraper_jobs.py        # Greenhouse · Lever · Ashby · Workday job boards
 │   ├── scraper_trustpilot.py
 │   ├── scraper_reddit.py
@@ -68,6 +71,7 @@ rivalsense/
 │   ├── quotes.py                  # Checks model quotes against stored reviews
 │   ├── review_evidence.py         # Reviews behind a pain point / month + data-provenance stats
 │   ├── market_signals.py          # M10 — pricing diffs, role classification, hiring signals
+│   ├── product_changes.py         # Product-page versions, what changed, stale battlecard claims
 │   ├── alert_history.py           # Stored alerts with status; de-duplicates ongoing signals
 │   ├── lead_sources.py            # Where leads come from: CSV import, Reddit permission check
 │   ├── prospect_pipeline.py       # Leads kept across scans with a pipeline stage and note
@@ -129,8 +133,8 @@ rivalsense/
 │   └── embeddings.py          # Process-wide sentence-transformer singleton
 │
 ├── database/
-│   ├── schema.sql             # reviews, processed_reviews, digests, pricing_snapshots, job_postings,
-│   │                          # alert_history, prospect_leads, lead_stage_history, competitors, own_features,
+│   ├── schema.sql             # reviews, processed_reviews, digests, pricing_snapshots, page_snapshots,
+│   │                          # job_postings, alert_history, prospect_leads, lead_stage_history, competitors, own_features,
 │   │                          # users, sessions, deals, battlecard_usage, review_embeddings
 │   └── db.py                  # SQLite helpers (query_df, query_rows, execute, executemany)
 │
@@ -142,6 +146,7 @@ rivalsense/
     ├── test_platform.py        # 28 tests (auth, settings, win/loss, Ask RivalSense)
     ├── test_pipeline.py        # 21 tests
     ├── test_leads.py           # 17 tests (sources, CSV import, retention, stage history)
+    ├── test_product_changes.py # 13 tests (page snapshots, classification, stale battlecards)
     ├── test_winloss.py         # 9 tests (reason source, win-rate range, battlecard usage)
     ├── test_llm.py             # 23 tests (unusable answers, schemas, outside text)
     ├── test_evidence.py        # 32 tests (false-alarm rates, verified quotes, computed figures)

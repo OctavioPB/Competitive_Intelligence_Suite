@@ -1,6 +1,6 @@
 # 0011: Watch product pages with snapshots; flag stale battlecards
 
-- **Status:** Proposed
+- **Status:** Accepted, not yet run on a real page
 - **Date:** 2026-12-21
 - **Research:** [3.3](../RESEARCH.md#33-product-change-watcher)
 
@@ -38,3 +38,15 @@ RivalSense tracks prices and jobs but not product releases. A battlecard can the
 - Two identical checks store one row.
 - A fixture where a competitor ships a feature listed as a gap raises one `battlecard_stale` alert.
 - An unrelated change raises none.
+
+## Implementation notes
+
+- **The trial is automatic.** A page raises no alerts for changes found in its first 14 days (`TRIAL_DAYS`). They are still shown under Market Signals, marked as a trial, so an admin can see whether the page is noisy.
+- **No page is configured by default.** Which pages are worth watching is a choice for each competitor, and none was checked against a live site while building this. Add them in Settings, then run `scripts/check_live_sources.py`.
+- **Noise is removed before hashing:** menus, headers, footers, forms, cookie banners, testimonials, dates and "3 days ago". Order alone is not a change. RSS and Atom feeds are read entry by entry. A feed that declares a DTD is refused, because that is how entity-expansion attacks work.
+- **What the card claims** means its feature gaps and its counters to objections. Claude gets them numbered and returns numbers, so it cannot invent a claim. It is told to leave a claim out when unsure.
+- **The excerpt is checked by code** against the added text, or the removed text for a removal. A change whose excerpt fails is dropped.
+- **A stale alert clears when the card changes.** If the claim is no longer on the current card, the alert stops being raised.
+- **`battlecard_stale` is internal.** It has no outreach draft, by template or by Claude.
+- **Failed classification is retried** at the next check, for changes from the last 14 days.
+- **The sample changelog was classified by hand,** so the demo needs no API key. It is flagged as sample data.

@@ -17,6 +17,7 @@ interface Draft {
   trustpilot_slug: string
   reddit_keywords: string
   pricing_urls: string
+  product_pages: string
   provider: string
   board: string
   app_store_id: string
@@ -24,7 +25,7 @@ interface Draft {
 }
 
 const EMPTY: Draft = {
-  name: '', g2_slug: '', trustpilot_slug: '', reddit_keywords: '', pricing_urls: '',
+  name: '', g2_slug: '', trustpilot_slug: '', reddit_keywords: '', pricing_urls: '', product_pages: '',
   provider: '', board: '', app_store_id: '', capterra_url: '',
 }
 
@@ -35,6 +36,7 @@ function toDraft(c: CompetitorSettings): Draft {
     trustpilot_slug: c.trustpilot_slug ?? '',
     reddit_keywords: (c.reddit_keywords ?? []).join(', '),
     pricing_urls: (c.pricing_urls ?? []).join('\n'),
+    product_pages: (c.product_pages ?? []).join('\n'),
     provider: c.careers?.provider ?? '',
     board: c.careers?.board ?? '',
     app_store_id: c.app_store_id ? String(c.app_store_id) : '',
@@ -49,6 +51,7 @@ function fromDraft(d: Draft): CompetitorSettings {
     trustpilot_slug: d.trustpilot_slug.trim(),
     reddit_keywords: d.reddit_keywords.split(',').map((k) => k.trim()).filter(Boolean),
     pricing_urls: d.pricing_urls.split('\n').map((u) => u.trim()).filter(Boolean),
+    product_pages: d.product_pages.split('\n').map((u) => u.trim()).filter(Boolean),
     ...(d.provider ? { careers: { provider: d.provider, board: d.board.trim() } } : {}),
     ...(d.app_store_id.trim() ? { app_store_id: Number(d.app_store_id) } : {}),
     ...(d.capterra_url.trim() ? { capterra_url: d.capterra_url.trim() } : {}),
@@ -89,6 +92,13 @@ function CompetitorForm({ initial, original, onSaved, onCancel, onError }: {
         Pricing pages
         <textarea style={{ ...inputStyle, minHeight: 64, resize: 'vertical' }} value={d.pricing_urls} onChange={set('pricing_urls')} />
         <span style={{ fontSize: 11, color: 'var(--mid)', textTransform: 'none', letterSpacing: 0 }}>One https:// URL per line.</span>
+      </label>
+      <label style={labelStyle}>
+        Product pages
+        <textarea style={{ ...inputStyle, minHeight: 64, resize: 'vertical' }} value={d.product_pages} onChange={set('product_pages')} />
+        <span style={{ fontSize: 11, color: 'var(--mid)', textTransform: 'none', letterSpacing: 0 }}>
+          Changelog, release notes or status page, one https:// URL per line. An RSS feed works best. Alerts start after 14 days.
+        </span>
       </label>
       <div style={{ display: 'grid', gridTemplateColumns: '130px 1fr', gap: 10 }}>
         <label style={labelStyle}>
@@ -255,6 +265,7 @@ export default function SettingsPage({ user }: { user: User | null }) {
                         <div style={{ fontFamily: 'var(--fb)', fontSize: 12, color: 'var(--mid)', marginTop: 4 }}>
                           {[c.g2_slug && `G2 ${c.g2_slug}`, c.trustpilot_slug && `Trustpilot ${c.trustpilot_slug}`,
                             `Reddit: ${c.reddit_keywords.join(', ')}`, c.pricing_urls?.length && `${c.pricing_urls.length} pricing page(s)`,
+                            c.product_pages?.length && `${c.product_pages.length} product page(s)`,
                             c.careers && `${c.careers.provider} jobs`, c.app_store_id && 'App Store', c.capterra_url && 'Capterra']
                             .filter(Boolean).join(' · ')}
                         </div>

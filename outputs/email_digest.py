@@ -101,6 +101,8 @@ def _render_alerts_html(alerts: list) -> str:
         "review_spike": "🔔 Review Spike",
         "pricing_change": "💲 Pricing Change",
         "hiring_signal": "🧑‍💼 Hiring Signal",
+        "product_change": "🚀 Product Change",
+        "battlecard_stale": "⚠️ Battlecard May Be Stale",
     }
 
     # Alert evidence quotes scraped headlines / posts — always HTML-escape it.

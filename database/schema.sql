@@ -129,6 +129,25 @@ CREATE TABLE IF NOT EXISTS pricing_snapshots (
 
 CREATE INDEX IF NOT EXISTS idx_pricing_comp_url ON pricing_snapshots(competitor_name, url, last_seen);
 
+-- One row per distinct version of a watched product page (changelog, release notes,
+-- status or product page). Same pattern as pricing_snapshots.
+CREATE TABLE IF NOT EXISTS page_snapshots (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    competitor_name TEXT    NOT NULL,
+    url             TEXT    NOT NULL,
+    first_seen      TEXT    NOT NULL,
+    last_seen       TEXT    NOT NULL,
+    content_hash    TEXT    NOT NULL,
+    blocks          TEXT    NOT NULL,               -- JSON list of text blocks
+    added           TEXT,                           -- JSON diff vs previous version; NULL for the first
+    removed         TEXT,
+    changes         TEXT,                           -- JSON: what the diff means; NULL = not classified
+    generated_by    TEXT,                           -- JSON: model and prompt version
+    is_synthetic    INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS idx_pages_comp_url ON page_snapshots(competitor_name, url, last_seen);
+
 -- Competitor job postings from public ATS feeds (Greenhouse, Lever, Ashby, Workday).
 CREATE TABLE IF NOT EXISTS job_postings (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,

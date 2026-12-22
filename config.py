@@ -21,6 +21,7 @@ class CompetitorConfig(TypedDict):
     reddit_keywords: list[str]
     # Market signals (all optional — a missing key just skips that source).
     pricing_urls: NotRequired[list[str]]
+    product_pages: NotRequired[list[str]]   # changelog, release notes, status or product pages; feeds work best
     careers: NotRequired[CareersConfig]
     app_store_id: NotRequired[int]       # Apple App Store track id
     capterra_url: NotRequired[str]       # product review page, e.g. https://www.capterra.com/p/<id>/<Name>/reviews/

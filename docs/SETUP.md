@@ -32,7 +32,7 @@ cp .env.example .env
 
 python ingestion/run_ingestion.py   # ~30–60 min first run
 python pipeline/run_pipeline.py
-python ingestion/run_signals.py     # pricing pages + job boards, ~2 min
+python ingestion/run_signals.py     # pricing pages, product pages + job boards, ~2 min
 
 # Optional: headless Chromium for JavaScript-rendered pages (HubSpot pricing, G2)
 playwright install chromium
@@ -84,7 +84,7 @@ COOKIE_SECURE=false            # true when served over HTTPS
 
 ## Adding a Competitor
 
-1. As an admin, open **Settings → Add competitor** (`name` and Reddit keywords required; G2 / Trustpilot slugs, pricing pages, job board, App Store id and Capterra URL optional — each one switches on a source). `config.py` only holds the defaults a new database starts with.
+1. As an admin, open **Settings → Add competitor** (`name` and Reddit keywords required; G2 / Trustpilot slugs, pricing pages, product pages, job board, App Store id and Capterra URL optional — each one switches on a source). `config.py` only holds the defaults a new database starts with.
 2. `python ingestion/run_ingestion.py --competitor "Name"` to collect data (`--use-fixtures` has sample data only for the three built-in competitors)
 3. `python pipeline/run_pipeline.py --competitor "Name"` to process it
 4. Regenerate battlecards if needed

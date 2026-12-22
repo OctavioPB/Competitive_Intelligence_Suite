@@ -5,6 +5,8 @@ Fits the seeded "bad week" (2025-12-26 → 2026-01-01):
 * HubSpot raises Sales Hub Professional and Starter on 2025-12-29 → pricing_change alert.
 * Salesforce opens a wave of support roles → hiring_signal alert.
 * HubSpot hires engineers for integrations / APIs → hiring_signal alert.
+* Pipedrive announces lead scoring, which its battlecard lists as a gap → product_change
+  and battlecard_stale alerts.
 
 Usage (seeds whichever database is active — DEMO_MODE / DATABASE_URL):
     python ingestion/signal_fixtures.py
@@ -21,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from database.db import get_conn, init_schema
 from modules.market_signals import record_job_postings, record_pricing_check
+from modules.product_changes import record_page_check, save_changes
 
 CRAWL_DAY = date(2026, 1, 1)
 
@@ -100,10 +103,34 @@ _JOBS: dict[str, tuple[str, list[tuple[str, str, int]]]] = {
 }
 
 
+_PRODUCT_URL = "https://www.pipedrive.com/en/changelog-sample"
+_PRODUCT_BEFORE = [
+    "Faster contact import: files of up to 50,000 rows now finish in minutes.",
+    "The activity calendar shows time zones for every participant.",
+    "Bug fixes and performance improvements in the mobile app.",
+]
+_PRODUCT_ANNOUNCED = "Lead scoring is here: rank every lead automatically by how likely it is to convert."
+
+
 def _clear() -> None:
     with closing(get_conn()) as conn, conn:
         conn.execute("DELETE FROM pricing_snapshots WHERE is_synthetic = 1")
         conn.execute("DELETE FROM job_postings WHERE is_synthetic = 1")
+        conn.execute("DELETE FROM page_snapshots WHERE is_synthetic = 1")
+
+
+def _seed_product_page() -> int:
+    """A sample changelog with one release. Classified by hand: seeding never calls Claude."""
+    record_page_check("Pipedrive", _PRODUCT_URL, _PRODUCT_BEFORE, date(2025, 11, 20), is_synthetic=True)
+    changed = record_page_check(
+        "Pipedrive", _PRODUCT_URL, [_PRODUCT_ANNOUNCED, *_PRODUCT_BEFORE], date(2025, 12, 28), is_synthetic=True)
+    save_changes(changed["id"], [{
+        "kind": "feature", "aspect": "features", "summary": "Pipedrive added automatic lead scoring.",
+        "excerpt": _PRODUCT_ANNOUNCED, "undoes": [{"kind": "gap", "text": "AI-powered lead scoring"}],
+    }], None)
+    record_page_check(
+        "Pipedrive", _PRODUCT_URL, [_PRODUCT_ANNOUNCED, *_PRODUCT_BEFORE], CRAWL_DAY, is_synthetic=True)
+    return 2
 
 
 def seed_market_signals() -> dict[str, int]:
@@ -135,7 +162,7 @@ def seed_market_signals() -> dict[str, int]:
         record_job_postings(competitor, source, rows, CRAWL_DAY, is_synthetic=True)
         postings += len(rows)
 
-    return {"pricing_versions": snapshots, "job_postings": postings}
+    return {"pricing_versions": snapshots, "job_postings": postings, "page_versions": _seed_product_page()}
 
 
 if __name__ == "__main__":
