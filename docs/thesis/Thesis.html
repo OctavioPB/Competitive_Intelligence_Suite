@@ -1,0 +1,988 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RivalSense: An Academic Review</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;1,9..144,300;1,9..144,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #003366; --primary-80: #1A4D80; --primary-60: #336699; --primary-30: #99BBDD; --primary-10: #E0EAF4;
+  --gold: #C8982A; --gold-light: #E8C46A; --dark: #1C1C2E; --mid: #6B7280; --light: #F4F6F9; --white: #FFFFFF;
+  --green: #27B97C; --green-ice: #E0F7EF; --red: #E03448; --red-ice: #FDE7EA; --orange: #F07020; --orange-ice: #FEF0E6;
+  --purple: #7C4DBD; --purple-ice: #EFE8F8;
+  --fd: 'Fraunces', Georgia, serif; --fb: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+}
+@page { size: Letter; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--white); color: var(--dark); font-family: var(--fb);
+  font-size: 9.1pt; line-height: 1.43; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 8.5in; height: 11in; padding: 0.5in 0.6in 0.66in; position: relative; overflow: hidden;
+  page-break-after: always; break-after: page; }
+.page::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+  background: linear-gradient(90deg, var(--primary), var(--gold)); }
+.foot { position: absolute; bottom: 0.32in; left: 0.62in; right: 0.62in; display: flex; justify-content: space-between;
+  font-size: 7.2pt; color: var(--mid); border-top: 1px solid var(--primary-10); padding-top: 5px; }
+.foot b { font-family: var(--fd); color: var(--primary); font-weight: 600; letter-spacing: .5px; }
+.foot b i { color: var(--gold); }
+.eyebrow { font-size: 7.4pt; letter-spacing: 3.5px; text-transform: uppercase; color: var(--gold); font-weight: 600;
+  display: flex; align-items: center; gap: 10px; margin: 0 0 4px; }
+.eyebrow::before { content: ""; width: 24px; height: 1px; background: var(--gold); display: inline-block; }
+h1 { font-family: var(--fd); font-weight: 300; font-size: 19pt; line-height: 1.1; color: var(--primary); margin: 0 0 6px; }
+h1 em { font-style: italic; color: var(--gold); }
+h2 { font-family: var(--fd); font-weight: 400; font-size: 11.6pt; color: var(--primary); margin: 8px 0 2px; }
+h3 { font-size: 9.6pt; font-weight: 600; color: var(--primary-80); margin: 8px 0 2px; }
+p { margin: 0 0 5px; text-align: justify; hyphens: auto; }
+.lead { font-size: 9.7pt; color: var(--primary-80); margin-bottom: 6px; }
+code, .mono { font-family: 'Cascadia Mono', Consolas, 'Courier New', monospace; font-size: 8.2pt; color: var(--primary-80);
+  background: var(--primary-10); padding: 0 3px; border-radius: 3px; }
+table { width: 100%; border-collapse: collapse; font-size: 7.8pt; margin: 3px 0 6px; }
+th { background: var(--primary); color: #fff; font-weight: 500; font-size: 6.9pt; letter-spacing: 1.1px; text-transform: uppercase;
+  text-align: left; padding: 3px 5px; }
+td { padding: 2.6px 5px; border-bottom: 1px solid var(--primary-10); vertical-align: top; }
+tr:nth-child(even) td { background: #F7FAFD; }
+td.n, th.n { text-align: right; white-space: nowrap; }
+.cap { font-size: 7.6pt; color: var(--mid); margin: -2px 0 8px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.box { background: var(--primary-10); border-left: 3px solid var(--primary); padding: 7px 11px; border-radius: 0 6px 6px 0; margin: 6px 0 8px; }
+.box.gold { background: #FBF4E4; border-left-color: var(--gold); }
+.box.red { background: var(--red-ice); border-left-color: var(--red); }
+.box.green { background: var(--green-ice); border-left-color: var(--green); }
+.box h4 { margin: 0 0 3px; font-size: 7.2pt; letter-spacing: 2.4px; text-transform: uppercase; color: var(--primary); }
+.box.gold h4 { color: #8A6512; } .box.red h4 { color: #9B1C2C; } .box.green h4 { color: #0D5C3A; }
+.box p, .box li { font-size: 8.1pt; margin-bottom: 2px; }
+ul, ol { margin: 0 0 6px 16px; padding: 0; } li { margin-bottom: 2px; }
+.badge { display: inline-block; padding: 0 7px; border-radius: 10px; font-size: 7pt; font-weight: 600; white-space: nowrap; }
+.b-acc { background: var(--green-ice); color: #0D5C3A; } .b-rej { background: var(--red-ice); color: #9B1C2C; }
+.b-pro { background: var(--orange-ice); color: #8A3A08; } .b-sup { background: #ECEEF2; color: #4B5563; }
+.b-na { background: var(--purple-ice); color: #4B2A85; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 8px 0; }
+.stat { background: var(--light); border-radius: 6px; padding: 7px 9px; }
+.stat .v { font-family: var(--fd); font-size: 17pt; font-weight: 300; color: var(--dark); line-height: 1; }
+.stat .v small { font-size: 8pt; color: var(--gold); font-family: var(--fb); }
+.stat .l { font-size: 6.8pt; letter-spacing: 1.6px; text-transform: uppercase; color: var(--mid); margin-top: 3px; }
+.bar { display: flex; align-items: center; gap: 8px; margin: 3px 0; font-size: 7.8pt; }
+.bar .lab { width: 190px; text-align: right; color: var(--mid); flex-shrink: 0; }
+.bar .track { flex: 1; height: 15px; background: var(--light); border-radius: 3px; overflow: hidden; }
+.bar .fill { height: 100%; border-radius: 3px; color: #fff; font-size: 7pt; font-weight: 600; display: flex; align-items: center; padding-left: 6px; }
+.flow { display: flex; flex-wrap: wrap; gap: 5px; align-items: stretch; margin: 6px 0; }
+.flow .st { flex: 1 1 0; min-width: 0; background: var(--primary-10); border-radius: 5px; padding: 5px 6px; font-size: 7.2pt; line-height: 1.3; }
+.flow .st b { display: block; color: var(--primary); font-size: 7.6pt; }
+.flow .st.g { background: #FBF4E4; } .flow .st.r { background: var(--red-ice); } .flow .st.gr { background: var(--green-ice); }
+.flow .ar { align-self: center; color: var(--gold); font-weight: 700; }
+img.shot { width: 100%; border: 1px solid var(--primary-10); border-radius: 5px; display: block; }
+.fig { margin: 4px 0 8px; }
+/* cover */
+.cover { background: var(--primary); color: #fff; padding: 0.9in 0.8in;
+  background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+  background-size: 48px 48px; }
+.cover::before { height: 6px; }
+.cover .series { font-size: 8pt; letter-spacing: 4px; text-transform: uppercase; color: var(--gold-light); }
+.cover h1 { color: #fff; font-size: 34pt; margin-top: 1.2in; }
+.cover h1 em { color: var(--gold-light); }
+.cover .sub { font-family: var(--fd); font-weight: 300; font-size: 13pt; color: #D7E3F0; max-width: 5.6in; margin-top: 14px; }
+.cover .ed { display: inline-block; margin-top: 22px; border: 1px solid var(--gold); color: var(--gold-light); padding: 4px 12px;
+  border-radius: 14px; font-size: 8pt; letter-spacing: 2.5px; text-transform: uppercase; }
+.cover .meta { position: absolute; bottom: 0.9in; left: 0.8in; right: 0.8in; display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 20px; }
+.cover .meta .k { font-size: 7pt; letter-spacing: 3px; text-transform: uppercase; color: var(--gold-light); margin-bottom: 4px; }
+.cover .meta .vv { font-size: 10pt; color: #fff; } .cover .meta .vv span { display: block; font-size: 8.5pt; color: #B8CBE0; }
+.cover .mono-mark { position: absolute; top: 0.85in; right: 0.8in; font-family: var(--fd); font-weight: 600; font-size: 22pt; color: #fff; }
+.cover .mono-mark i { color: var(--gold-light); }
+.cover .disc { margin-top: 26px; max-width: 5.8in; font-size: 8.4pt; color: #C9D7E6; border-left: 2px solid var(--gold); padding-left: 12px; }
+.toc { columns: 1; font-size: 9pt; }
+.toc div { display: flex; gap: 8px; padding: 3.2px 0; border-bottom: 1px dotted var(--primary-30); }
+.toc div span:first-child { width: 26px; color: var(--gold); font-weight: 600; }
+.toc div span:nth-child(2) { flex: 1; } .toc div span:last-child { color: var(--mid); }
+.kw { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.kw span { font-size: 7pt; padding: 1px 8px; border-radius: 10px; background: var(--primary-10); color: var(--primary-80); }
+.small { font-size: 8pt; } .muted { color: var(--mid); }
+.page.tight { font-size: 8.75pt; line-height: 1.38; }
+.page.tight table { font-size: 7.5pt; } .page.tight td { padding: 2.2px 5px; }
+.page.tight .box p, .page.tight .box li { font-size: 7.8pt; }
+.cols.small p { text-align: left; hyphens: manual; }
+.page.roomy { font-size: 9.6pt; line-height: 1.5; } .page.roomy table { font-size: 8.3pt; } .page.roomy td { padding: 3.4px 5px; }
+.page.roomy .box p, .page.roomy .box li { font-size: 8.6pt; } .page.roomy h2 { margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<section class="page cover">
+  <div class="series">OPB Reference Series · Academic Review</div>
+  <div class="mono-mark">O<i>PB</i></div>
+  <h1>Evidence a sales rep<br><em>can repeat</em></h1>
+  <div class="sub">An engineering review of RivalSense, a competitive intelligence suite that reads public reviews, news, prices and job posts:
+    quotes checked against their source, trends that must pass a test, and an account of what has not been measured.</div>
+  <div class="ed">Edition 1 · repository state of 22 December 2026</div>
+  <div class="disc">This document is a technical and critical review, not a commercial proposal. Figures come from the project's tests and CI, from
+    a script published with this review (<span class="mono" style="background:transparent;color:#E8C46A">docs/thesis/measurements.py</span>), or from
+    sources cited in the references. The demo data is entirely synthetic: it shows how the methods behave, not what the market looks like.
+    No output has been scored against human labels, and none of the current prompts has been run against the real model. Most work since
+    November 2026 was carried out by an AI coding agent on the product owner's instructions.</div>
+  <div class="meta">
+    <div><div class="k">Author</div><div class="vv">Octavio Pérez Bravo<span>Data &amp; AI Strategy Architect</span></div></div>
+    <div><div class="k">Subject system</div><div class="vv">RivalSense<span>63 commits · PR #24 open</span></div></div>
+    <div><div class="k">Date</div><div class="vv">December 2026<span>Edition 1</span></div></div>
+  </div>
+</section>
+
+<section class="page tight" id="sabs">
+  <div class="eyebrow">Contents</div>
+  <h1>Index</h1>
+  <div class="toc">
+    <div><span>—</span><span>Abstract</span><span class="tp" data-ref="sabs"></span></div>
+    <div><span>1</span><span>Introduction: problem, research questions and scope</span><span class="tp" data-ref="s1"></span></div>
+    <div><span>2</span><span>Context: competitive intelligence and what reviews can support</span><span class="tp" data-ref="s2"></span></div>
+    <div><span>3</span><span>Business value: hypothesis, costs and position</span><span class="tp" data-ref="s3"></span></div>
+    <div><span>4</span><span>Theoretical framework: small counts, many tests, untrusted text</span><span class="tp" data-ref="s4"></span></div>
+    <div><span>5</span><span>Methodology: build, audit, decide, record</span><span class="tp" data-ref="s5"></span></div>
+    <div><span>6</span><span>Architecture: four layers and one path to the model</span><span class="tp" data-ref="s6"></span></div>
+    <div><span>7</span><span>Collection: public sources, blocked sources and sample data</span><span class="tp" data-ref="s7"></span></div>
+    <div><span>8</span><span>The language pipeline: topics, sentiment and its known defects</span><span class="tp" data-ref="s8"></span></div>
+    <div><span>9</span><span>Evidence I: quotes and figures</span><span class="tp" data-ref="s9"></span></div>
+    <div><span>10</span><span>Evidence II: what counts as a change</span><span class="tp" data-ref="s10"></span></div>
+    <div><span>11</span><span>Asking questions: the whole corpus and fixed counting queries</span><span class="tp" data-ref="s11"></span></div>
+    <div><span>12</span><span>The perimeter: outside text, accounts and AI assistants</span><span class="tp" data-ref="s12"></span></div>
+    <div><span>13</span><span>Evaluation I: false alarms and missed changes, by simulation</span><span class="tp" data-ref="s13"></span></div>
+    <div><span>14</span><span>Evaluation II: the guards and the sample data</span><span class="tp" data-ref="s14"></span></div>
+    <div><span>15</span><span>The product surface</span><span class="tp" data-ref="s15"></span></div>
+    <div><span>16</span><span>Decision register: 17 records and their status</span><span class="tp" data-ref="s16"></span></div>
+    <div><span>17</span><span>The missing measurement: labels, and what waits for them</span><span class="tp" data-ref="s17"></span></div>
+    <div><span>18</span><span>Critical review: threats to validity and limits</span><span class="tp" data-ref="s18"></span></div>
+    <div><span>19</span><span>Conclusion: answers to the research questions and actual value</span><span class="tp" data-ref="s19"></span></div>
+    <div><span>—</span><span>References</span><span class="tp" data-ref="sref"></span></div>
+  </div>
+  <div class="eyebrow" style="margin-top:12px">Abstract</div>
+  <p>The best arguments against a competitor are often already public, in its customers' reviews. Tools that collect and summarise them
+    with a language model face two failures that are hard to see: the model can invent a customer quote, and ordinary variation in small
+    counts can be shown as a trend. This review examines RivalSense, a working prototype that turns reviews, news, pricing pages and job
+    boards into battlecards, alerts and answers. An audit in December 2026 found both failures in the system itself. The redesign that
+    followed gives code, not the model, authority over every quote and every displayed metric, and requires a statistical test before
+    anything is called rising, falling or a spike.</p>
+  <p>In simulation with no real change, the old rule drew an arrow on 48–87 % of topics; the new one does so on fewer than 1 %. The cost is
+    sensitivity: with ten mentions a month, a true doubling is found 13 % of the time. The quote check kept 2,000 of 2,000 exact excerpts
+    and none of 8,000 altered or misattributed ones. The filter for invented figures in prose is much weaker: it missed 8 of 12 phrasings
+    tried here. Whether sentiment, topics and answers are <i>right</i> remains unknown, because no real review has been labelled. The central
+    finding: RivalSense can now show where a claim comes from and when it does not know, but it cannot yet show that its analysis is correct.</p>
+  <div class="kw"><span>competitive intelligence</span><span>online reviews</span><span>quote verification</span><span>false discovery rate</span>
+    <span>small samples</span><span>sentiment analysis</span><span>topic modelling</span><span>prompt injection</span><span>prediction-powered inference</span></div>
+  <div class="foot"><b>O<i>PB</i></b><span>RivalSense · An academic review · O. Pérez Bravo</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s1">
+  <div class="eyebrow">01 · Introduction</div>
+  <h1>A quote is only useful <em>if someone said it</em></h1>
+  <p class="lead">A sales rep repeats what the battlecard says to a buyer who may know the competitor better than the rep does. If the quote is
+    invented or the "rising complaint" is noise, the rep loses the argument and the tool loses the rep.</p>
+  <h2>1.1 Motivation</h2>
+  <p>Competitors' customers explain in public what frustrates them. Reading thousands of reviews, plus news, price changes and job posts, takes
+    more time than a sales team has, so battlecards age and rest on anecdotes. Language models make the reading cheap. They also make it
+    easy to produce fluent text with no source, and dashboards make it easy to colour an arrow without asking whether the change behind it is
+    larger than chance.</p>
+  <h2>1.2 Problem statement</h2>
+  <p>The project asks whether public text about competitors can be turned into sales material in which each quote and metric can be traced
+    to stored records, changes are reported only when the data supports them, and the system says so when it has too little evidence.
+    A secondary problem is security: the raw material is written by strangers and is read by a language model.</p>
+  <h2>1.3 Research questions</h2>
+  <table>
+    <tr><th>RQ</th><th>Question</th><th>Answered in</th></tr>
+    <tr><td>RQ1</td><td>Can the origin of every customer quote and every metric be enforced by code instead of by instructions to the model?</td><td>§9, §14</td></tr>
+    <tr><td>RQ2</td><td>At the volumes typical of software reviews, can real change be separated from noise, and what does that cost in missed changes?</td><td>§10, §13</td></tr>
+    <tr><td>RQ3</td><td>Can a language model read text written by strangers without that text being able to trigger an action?</td><td>§12</td></tr>
+    <tr><td>RQ4</td><td>How accurate are the system's sentiment, topics and answers?</td><td>§8, §14, §17</td></tr>
+    <tr><td>RQ5</td><td>What is the system worth today, and what would change that verdict?</td><td>§18, §19</td></tr>
+  </table>
+  <h2>1.4 Contributions</h2>
+  <ul>
+    <li>A documented case of a product auditing its own claims: invented quotes, arrows drawn from noise and praise counted as pain, with the redesign each one led to (§8–§10).</li>
+    <li>A measured account of the trade between false alarms and missed changes for review data, including a case where the new rule is worse than the old one (§13).</li>
+    <li>A test of the guards themselves, which confirms one and exposes the limits of another (§14).</li>
+    <li>An evaluation instrument with intervals and error-corrected estimates, built before any quality claim is made (§17).</li>
+  </ul>
+  <h2>1.5 Scope and conventions</h2>
+  <p>The review covers branch <span class="mono">feature/adr-stage-1</span> on 22 December 2026 (pull request #24, open; its checks pass). A
+    <i>complaint</i> is a review rated 3 or lower or, without a rating, one with a sentiment score below zero. "ADR" is an architecture decision
+    record. Intervals are 95 %; those for observed shares are exact (Clopper–Pearson) unless stated.</p>
+  <div class="box">
+    <h4>Conflict of interest</h4>
+    <p>The author is the product owner. The AI agent that wrote most of the code since November also ran the audit, chose the decisions the owner
+      delegated to it, and prepared the measurements and text of this review. Nothing here has been checked by an independent reviewer.
+      Unfavourable results are therefore reported with the same weight as favourable ones, and the script is published so that others can repeat it.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>1 · Introduction</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s2">
+  <div class="eyebrow">02 · Context</div>
+  <h1>What public reviews can support, <em>and what they cannot</em></h1>
+  <h2>2.1 The practice</h2>
+  <p>Competitive intelligence collects public information about rivals to inform decisions. Its best-known sales output is the battlecard: one
+    page with likely objections, answers and proof. The usual cycle is to plan, collect, process, analyse and distribute. RivalSense automates collection
+    and processing, assists analysis, and leaves planning and interpretation to people.</p>
+  <h2>2.2 Reviews are a biased sample</h2>
+  <p>People with strong opinions write more reviews. Research on self-selection finds that average ratings are biased estimates of
+    quality (Hu, Pavlou &amp; Zhang, 2017), and a study of more than 280 million reviews on 25 platforms found most of them polarised, to
+    differing degrees (Schoenmueller, Netzer &amp; Stahl, 2020). Two consequences follow for design:</p>
+  <ul>
+    <li>A share of complaints describes <i>reviewers who complained</i>, not customers and not lost accounts. The original plan promised lines such as
+      "41 % of Salesforce churners cite pricing"; review data cannot support that sentence.</li>
+    <li>Sources differ in tone. If one is blocked for a week, average sentiment moves although no customer changed their mind.</li>
+  </ul>
+  <h2>2.3 Access to sources is shrinking</h2>
+  <table>
+    <tr><th>Source</th><th>Situation in December 2026</th><th>Response in the system</th></tr>
+    <tr><td>G2, Capterra</td><td>Anti-bot challenge, also for a headless browser</td><td>Reported as blocked; never worked around</td></tr>
+    <tr><td>Reddit</td><td>Press reports: public API access closes in March 2027; commercial use needs written approval. Not confirmed at the source</td><td>Off unless an agreement is declared (ADR 0002)</td></tr>
+    <tr><td>App Store</td><td>Public customer-review feed</td><td>Used; covers the mobile app only</td></tr>
+    <tr><td>Pricing pages, job boards</td><td>Public pages and public JSON</td><td>Used, with change detection</td></tr>
+  </table>
+  <h2>2.4 Invented testimonials</h2>
+  <p>A made-up customer quote is a legal question as well as a factual one. The US rule on consumer reviews and testimonials (16 CFR 465.2)
+    covers testimonials attributed to people who do not exist. Whether it reaches a sales document about a <i>competitor</i> is a question
+    for counsel. The design does not wait for the answer: it removes the possibility.</p>
+  <h2>2.5 Commercial alternatives</h2>
+  <p>Klue and Crayon already offer AI-written battlecards, alerts and connections to AI assistants. A prototype cannot win by matching their
+    features. The position this project argues for is narrower: every claim links to a stored review, every figure states its uncertainty
+    where it matters, and the product says when it does not know. Their products were not tested for this review, so no comparison
+    of quality is made.</p>
+  <div class="box gold">
+    <h4>What the system does not attempt</h4>
+    <p>It does not detect fake reviews from their text: people do little better than chance, and studies find language models no better (ADR 0017). It reports
+      what reviewers wrote. It does not send messages, estimate market share or claim that an event caused a change.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>2 · Context</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s3">
+  <div class="eyebrow">03 · Business value</div>
+  <h1>A plausible saving, <em>an unmeasured effect</em></h1>
+  <p class="lead">The case rests on time saved in reading and on better-prepared deals. The first is plausible and has not been timed. The second has never been
+    measured, here or at any customer.</p>
+  <h2>3.1 Value mechanisms and their evidence status</h2>
+  <table>
+    <tr><th>Mechanism</th><th>Hypothesis</th><th>Evidence</th></tr>
+    <tr><td>Reading time</td><td>An analyst spends 2–3 hours per competitor per week reading and summarising; most of that could be automated</td><td><span class="badge b-pro">owner's estimate</span></td></tr>
+    <tr><td>Repeatable evidence</td><td>A rep can quote a real review, with source and date</td><td><span class="badge b-acc">enforced and tested</span></td></tr>
+    <tr><td>Fewer false signals</td><td>Teams stop reacting to noise</td><td><span class="badge b-acc">simulated</span> <span class="badge b-pro">not observed in use</span></td></tr>
+    <tr><td>Battlecards that stay current</td><td>A warning when a competitor ships what the card calls a gap</td><td><span class="badge b-pro">sample page only</span></td></tr>
+    <tr><td>Win rate</td><td>Better preparation wins more competitive deals</td><td><span class="badge b-rej">no data</span></td></tr>
+  </table>
+  <h2>3.2 Users</h2>
+  <p>Sales reps (battlecards, Ask, prospects), product marketing (pain points, feature requests, product changes) and sales leaders (digest, win/loss).
+    Client feedback in May 2026 added three modules: complaint categories, the weekly digest and the outreach composer. No usage study exists.</p>
+  <h2>3.3 Costs</h2>
+  <table>
+    <tr><th>Item</th><th class="n">Estimate</th><th>Basis</th></tr>
+    <tr><td>Topics, sentiment, entities</td><td class="n">USD 0</td><td>Local models on a CPU</td></tr>
+    <tr><td>Three battlecards</td><td class="n">≈ USD 0.06</td><td>List price; written before reviews were added to the prompt, so now low</td></tr>
+    <tr><td>First question to Ask, demo corpus</td><td class="n">≈ USD 0.10</td><td>≈ 32,000 tokens at 3.5 characters per token; follow-ups cost less while the prompt is cached</td></tr>
+    <tr><td>Reading 10,000 reviews opinion by opinion</td><td class="n">≈ USD 1–2</td><td>Small model, assumed 700 input and 300 output tokens each (ADR 0007, switched off)</td></tr>
+    <tr><td>Labelling 200–300 reviews</td><td class="n">people's time</td><td>The main cost still ahead (§17)</td></tr>
+  </table>
+  <p class="cap">Table 1. Estimates from list prices and token counts. None has been confirmed on an invoice, because the current code has not called the paid API.</p>
+  <h2>3.4 How value would be proven</h2>
+  <p>Win rate is the main commercial effect named in the project's business case. Comparing deals where a card was opened with the rest would mislead, because
+    reps may open cards for harder deals. ADR 0013 proposes a staggered rollout with random start dates, and an outcome and analysis fixed in advance.
+    It also sets the expectation: with 3 wins in 5 deals, the likely range for the win rate is 21–91 %. A team that closes few competitive deals
+    may wait many months for an answer.</p>
+  <div class="box">
+    <h4>A claim withdrawn</h4>
+    <p>The business case illustrates the return with "a 5 % improvement in win rate". Nothing in the project supports that number. It should be
+      read as an example of the arithmetic, not as an expected result.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>3 · Business value</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s4">
+  <div class="eyebrow">04 · Theoretical framework</div>
+  <h1>Small counts, many tests <em>and untrusted text</em></h1>
+  <h2>4.1 Change in a small count</h2>
+  <p>If a topic is mentioned <i>x</i> times now and <i>y</i> times before, in periods with <i>N₁</i> and <i>N₂</i> reviews, and its share did
+    not change, then given <i>x + y</i> each mention falls in the current period with probability <i>N₁ / (N₁ + N₂)</i>. An exact binomial
+    test on <i>x</i> follows. Testing the share, not the count, matters: a topic can triple because reviews tripled.</p>
+  <h2>4.2 Many tests at once</h2>
+  <p>A screen with ten topics is ten tests. The Benjamini–Hochberg procedure (1995) controls the expected share of false discoveries among those
+    reported. When nothing changed at all, that equals the chance of seeing any false arrow on the screen, held here at 10 %.</p>
+  <h2>4.3 Counts against an uncertain baseline</h2>
+  <p>A review spike compares seven days with the thirty before. The baseline is itself an estimate, so a Poisson test understates
+    uncertainty. With a gamma prior on the rate, the predictive distribution is negative binomial, which is what the system uses.</p>
+  <h2>4.4 Means that differ by source</h2>
+  <p>Sentiment is compared with a permutation test that shuffles scores between periods <i>within</i> each source and combines sources with the same
+    weights in both. A change in the source mix then cannot pass for a change of opinion.</p>
+  <h2>4.5 Ranking and small groups</h2>
+  <p>Rankings over-react to small groups (Goldstein &amp; Spiegelhalter, 1996). Severity is shrunk towards the competitor's average as if each topic had
+    ten more average reviews, so five angry reviews do not outrank eighty moderately negative ones.</p>
+  <h2>4.6 A few labels, many predictions</h2>
+  <p>A model that labels every review gives a precise but possibly biased share; a person who labels a few gives an unbiased but imprecise one.
+    Prediction-powered inference (PPI++; Angelopoulos, Duchi &amp; Zrnic, 2023) combines them: people's labels estimate the model's error, and the interval
+    remains valid even if the model is biased. The guarantee is asymptotic, so very small label sets need caution.</p>
+  <h2>4.7 Origin is not truth</h2>
+  <p>Checking that a quote is in a stored review is a string comparison. It proves that a reviewer wrote those words. It does not prove that the
+    reviewer was genuine or typical, or that the quote supports the argument beside it. This review keeps the terms apart: <i>provenance</i> is
+    checked, <i>relevance</i> and <i>truth</i> are not.</p>
+  <h2>4.8 Prompt injection</h2>
+  <p>Text read by a model can carry instructions to it. Filters are often bypassed; the recommended defence is structural: once a model has
+    read untrusted text, it should not be able to trigger consequential actions (Beurer-Kellner et al., 2025).</p>
+  <div class="box">
+    <h4>Design science</h4>
+    <p>The project fits design science research (Hevner et al., 2004): build an artefact, evaluate it against stated criteria and let the evaluation
+      change it. Decisions are recorded with context and consequences (Nygard, 2011).</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>4 · Theoretical framework</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s5">
+  <div class="eyebrow">05 · Methodology</div>
+  <h1>Build, audit, <em>decide, record</em></h1>
+  <h2>5.1 Phases</h2>
+  <div class="flow">
+    <div class="st"><b>29 Apr – 29 May</b>Prototype: ingestion, NLP, nine modules, React interface</div><div class="ar">›</div>
+    <div class="st"><b>16–20 Nov</b>Evidence links, market signals, CI, accounts, win/loss, Ask</div><div class="ar">›</div>
+    <div class="st r"><b>21 Dec</b>Research and audit: invented quotes, noise shown as trends</div><div class="ar">›</div>
+    <div class="st g"><b>21 Dec</b>17 decision records; PR #23 merged</div><div class="ar">›</div>
+    <div class="st gr"><b>21 Dec</b>Remaining records built where possible; PR #24</div>
+  </div>
+  <p class="cap">Figure 1. Timeline from the git history (UTC−8).</p>
+  <h2>5.2 The audit</h2>
+  <p>The third phase began as research into new features. Reading the code against the product's promise changed the order of work. The audit
+    combined three kinds of evidence, which the research document labels separately: claims checked in the code, claims measured by simulation or
+    on the demo database, and claims taken from outside sources, with a mark on those seen only through summaries.</p>
+  <h2>5.3 Decisions</h2>
+  <p>Each finding became a record with context, decision, rejected alternatives, consequences and an acceptance test. The owner accepted the first
+    three (0001, 0003, 0004) directly. For the rest, the owner delegated the choices to the agent on condition that they were documented; each
+    record has <i>Implementation notes</i> listing the choices made and what was not verified.</p>
+  <h2>5.4 Verification protocol</h2>
+  <ul>
+    <li><b>Tests never touch the network, the model or a real database.</b> Every test gets an empty database file and no API key.</li>
+    <li><b>False-alarm rates are tests.</b> A simulation with fixed seeds fails the build if the statistics start to over-report.</li>
+    <li><b>Security rules are walked, not sampled.</b> One test visits every route with an access token and expects refusal outside the allowed list.</li>
+    <li><b>Live sources are checked weekly,</b> separately from the tests (§7).</li>
+    <li><b>Quality is measured by hand,</b> outside the tests, because it costs money and needs labels (§17).</li>
+  </ul>
+  <h2>5.5 Size of the artefact</h2>
+  <div class="stats">
+    <div class="stat"><div class="v">14.0k</div><div class="l">lines of Python outside the tests</div></div>
+    <div class="stat"><div class="v">4.5k</div><div class="l">lines of tests · 312 tests</div></div>
+    <div class="stat"><div class="v">8.5k</div><div class="l">lines of frontend · 18 pages</div></div>
+    <div class="stat"><div class="v">61</div><div class="l">API endpoints · 20 tables</div></div>
+  </div>
+  <p class="small muted">Counts at 22 December 2026. The 20 tables include one full-text index. CI runs lint, backend tests, the frontend type check and
+    build, and CodeQL on Python and TypeScript.</p>
+  <div class="box red">
+    <h4>What the tests do not show</h4>
+    <p>312 passing tests mean that the code does what its authors intended. They say nothing about whether a review called negative is negative.
+      The project had 163 passing tests while its battlecards were asking the model to write quotes that "must feel authentic".</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>5 · Methodology</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s6">
+  <div class="eyebrow">06 · Architecture</div>
+  <h1>Four layers and <em>one path to the model</em></h1>
+  <p class="lead">Collection, language processing, intelligence modules, and an API with a web interface. The analytical part runs locally;
+    the model is optional and is called through a single file.</p>
+  <div class="flow">
+    <div class="st"><b>1 · Collect</b>Reviews, news, prices, product pages, jobs → SQLite</div><div class="ar">›</div>
+    <div class="st"><b>2 · Process</b>Embeddings, topics, sentiment, entities, requests</div><div class="ar">›</div>
+    <div class="st g"><b>3 · Evidence</b>One population, tests for change, quote check</div><div class="ar">›</div>
+    <div class="st"><b>4 · Modules</b>Ten features; some use Claude to write or sort</div><div class="ar">›</div>
+    <div class="st gr"><b>5 · Deliver</b>Web, Slack, email, PDF, CRM, assistants</div>
+  </div>
+  <p class="cap">Figure 2. Data flow. The evidence step sits inside the module layer; it is drawn apart because every module depends on it.</p>
+  <h2>6.1 Main choices</h2>
+  <table>
+    <tr><th>Choice</th><th>Reason</th><th>Cost accepted</th></tr>
+    <tr><td>FastAPI backend, React 18 frontend</td><td>The first interface was a Python dashboard; a separate frontend gave control over design and routing</td><td>Two languages and two builds</td></tr>
+    <tr><td>SQLite</td><td>No server; the demo is one file</td><td>One writer at a time; one client per database</td></tr>
+    <tr><td>Time windows end at the latest stored date</td><td>Sample and live data behave alike</td><td>If collection stops, "last 7 days" silently means an old week</td></tr>
+    <tr><td>Embed each review once per run</td><td>Topics, sentiment and search share the vectors</td><td>—</td></tr>
+    <tr><td>One file calls the model</td><td>Retries, schemas, refusals and the outside-text rule in one place</td><td>—</td></tr>
+    <tr><td>Statistics as pure functions</td><td>Same data, same answer on every page; easy to simulate</td><td>—</td></tr>
+  </table>
+  <h2>6.2 The path to the model</h2>
+  <p><span class="mono">utils/llm.py</span> offers three calls: text, structured data against a schema, and a loop with read-only tools. It checks why the model
+    stopped before using anything. A truncated or refused answer raises an error; an answer off the schema is retried once and then fails.
+    Nothing partial is used. Before December, broken JSON went back to the model to be "repaired", which could change its content. Results
+    store the model name and a hash of the prompt, so nobody has to remember to raise a version number.</p>
+  <h2>6.3 What works without a key</h2>
+  <p>Pain points, sentiment, feature requests, trends, alerts, market signals, comparison, win/loss and review search run without any model provider.
+    Battlecards, complaint categories, the digest and personalised outreach need Claude. Topic names and alert drafts fall back to keywords and
+    templates. A missing key gives a clear message, not an empty page.</p>
+  <h2>6.4 Design and build compared</h2>
+  <p>The architecture document describes SQLite as one configuration line away from PostgreSQL. That was already optimistic, since the queries use SQLite date functions, and
+    is less true now: full-text search uses SQLite's FTS5 with triggers. A migration would be a project, not a setting.</p>
+  <div class="foot"><b>O<i>PB</i></b><span>6 · Architecture</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s7">
+  <div class="eyebrow">07 · Collection</div>
+  <h1>A blocked source is <em>a result, not a failure</em></h1>
+  <h2>7.1 Rules</h2>
+  <p>Each source is independent: one failing does not stop the others. The browser does not disguise that it is automated, and there is no captcha
+    solving. When G2 answers with a challenge, the scraper names the protection and moves on. Synthetic reviews are inserted only when <i>every</i>
+    live source returned nothing for a competitor, and each row carries a flag that travels to the screen, the PDF and the API.</p>
+  <h2>7.2 What the live sources return</h2>
+  <table>
+    <tr><th>Competitor</th><th>Pricing page</th><th>Job board</th><th>App Store</th><th>G2</th></tr>
+    <tr><td>Salesforce</td><td>41 price points</td><td>2 postings</td><td>50 reviews</td><td><span class="badge b-rej">blocked, DataDome</span></td></tr>
+    <tr><td>HubSpot</td><td>9 price points</td><td>29 postings</td><td>50 reviews</td><td><span class="badge b-rej">blocked, DataDome</span></td></tr>
+    <tr><td>Pipedrive</td><td>18 price points</td><td>none configured</td><td>50 reviews</td><td><span class="badge b-rej">blocked, DataDome</span></td></tr>
+  </table>
+  <p class="cap">Table 2. Weekly live check of 21 December 2026 (GitHub Actions). Of seven runs since 19 November, five passed. Capterra, Trustpilot,
+    Reddit and news are not in this run's results.</p>
+  <p>The table matters beyond operations. It shows that <b>150 real reviews can be collected in one run today</b>, although they concern the
+    mobile apps and not the full products. The lack of quality measurements (§17) is therefore not a lack of data.</p>
+  <h2>7.3 Prices</h2>
+  <p>The pricing monitor compares <i>price points</i> (plan, amount, unit), not HTML, so banners and layout changes do not count. Plan
+    names are inferred from nearby text and can be wrong on unusual pages, but they stay stable between checks, which is what detection needs.</p>
+  <h2>7.4 Job posts</h2>
+  <p>Roles are sorted by title and department. A wave of support hires, or several integration engineers, raises an alert. The reading
+    ("their support is under strain") is an interpretation: a company also hires support staff because it is growing.</p>
+  <h2>7.5 Product pages</h2>
+  <p>ADR 0011 stores changelogs and release notes as cleaned text and saves a version only when something changed. The model sees only the
+    difference and a numbered list of the card's claims, answers with numbers, and must copy an excerpt that code finds on the page. New pages raise no alert for 14
+    days, so that noisy pages show themselves first.</p>
+  <div class="fig"><img class="shot" src="img/stale.png" alt="Stale battlecard alert"><p class="cap">Figure 3. The stale-battlecard alert on the sample
+    changelog. It puts the card's claim next to the competitor's text and asks a person to decide. No real product page has been watched yet.</p></div>
+  <div class="foot"><b>O<i>PB</i></b><span>7 · Collection</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s8">
+  <div class="eyebrow">08 · The language pipeline</div>
+  <h1>One topic and one score <em>per review</em></h1>
+  <h2>8.1 Components</h2>
+  <table>
+    <tr><th>Step</th><th>Method</th><th>Known weakness</th></tr>
+    <tr><td>Topics</td><td>BERTopic over all-MiniLM-L6-v2 embeddings, trained per competitor; at least 100 reviews</td><td>Topics are not comparable between competitors and can change on retraining</td></tr>
+    <tr><td>Names</td><td>Claude, or distinctive keywords without a key</td><td>Keyword names are poor: "Terrible / Outage / Awful"</td></tr>
+    <tr><td>Sentiment</td><td>65 % VADER, 35 % similarity to one positive and one negative reference sentence</td><td>The weights were set by hand and never calibrated</td></tr>
+    <tr><td>Feature requests</td><td>Regular expressions ("I wish", "missing…", "need…"), then clustering</td><td>Misses other wordings; catches some non-requests</td></tr>
+    <tr><td>Entities</td><td>spaCy, small English model</td><td>English only</td></tr>
+  </table>
+  <h2>8.2 The main limitation</h2>
+  <p>"Great pipeline view, but support takes a week" holds two opinions. The pipeline gives it one topic and one score near zero. Mixed reviews
+    are often the most useful to a sales rep, and they are the ones this design describes worst.</p>
+  <h2>8.3 Sentiment against stars</h2>
+  <p>On the 405 rated reviews of the sample database, the correlation between sentiment score and star rating is weak (Spearman 0.32). The
+    score is positive for half of the reviews with two to three stars.</p>
+  <div class="bar"><span class="lab">1 to under 2 stars (n = 120)</span><span class="track"><span class="fill" style="width:41.7%;background:var(--red)">41.7 % positive</span></span></div>
+  <div class="bar"><span class="lab">2 to under 3 stars (n = 212)</span><span class="track"><span class="fill" style="width:50%;background:var(--orange)">50.0 % positive</span></span></div>
+  <div class="bar"><span class="lab">3 to under 4 stars (n = 13)</span><span class="track"><span class="fill" style="width:46.2%;background:var(--primary-60)">46.2 % positive</span></span></div>
+  <div class="bar"><span class="lab">4 stars or more (n = 60)</span><span class="track"><span class="fill" style="width:83.3%;background:var(--green)">83.3 % positive</span></span></div>
+  <p class="cap">Figure 4. Share of reviews with a positive sentiment score, by rating. Intervals: 32.7–51.0 %, 43.1–56.9 %, 19.2–74.9 % and 71.5–91.7 %.
+    The reviews are generated from templates, so this is a warning about the method and not a measure of it on real text.</p>
+  <h2>8.4 What the design did about it</h2>
+  <p>The sentiment method was not changed: there was no labelled data to show that a replacement would be better. Its influence was reduced. A
+    review with a rating is now a complaint because of its <i>rating</i>; the score decides only when there is none. Severity, the sentiment curve and
+    the sentiment-drop alert still depend on the score, so their errors remain.</p>
+  <h2>8.5 Praise counted as pain</h2>
+  <p>The first version ranked topics by average sentiment without asking whether anyone was complaining. On the sample data, "Excellent /
+    Outstanding / Highly" could appear as a pain point, and win/loss used it as a complaint. News articles were averaged into customer
+    sentiment. One shared definition of <i>customer review</i> and <i>complaint</i> now feeds every page (ADR 0004).</p>
+  <h2>8.6 The proposed replacement</h2>
+  <p>ADR 0007 stores one row per opinion (aspect, polarity, kind and a verified quote) on one list of aspects shared by all competitors and
+    by deals. The extractor is built and switched off. It will be adopted only if it beats this pipeline on human labels (§17).</p>
+  <div class="foot"><b>O<i>PB</i></b><span>8 · The language pipeline</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s9">
+  <div class="eyebrow">09 · Evidence I</div>
+  <h1>The model points; <em>the code quotes</em></h1>
+  <h2>9.1 What the audit found</h2>
+  <p>The battlecard prompt contained topic names, counts and severities, but not one review. It then asked for a "proof quote" that "must feel
+    authentic, as if written by an actual frustrated customer". The interface and the PDF printed the answer in quotation marks. No
+    live card could have contained a real quote, except by accident. This was not a hallucination in the usual sense: the model did what it was told.</p>
+  <h2>9.2 The rule for quotes (ADR 0001)</h2>
+  <div class="flow">
+    <div class="st"><b>Send</b>The strongest complaints per topic, each with its id</div><div class="ar">›</div>
+    <div class="st"><b>Return</b>An id and an excerpt, in a schema</div><div class="ar">›</div>
+    <div class="st g"><b>Check</b>Was it sent? Same competitor? Exact text? Whole words? 20 characters?</div><div class="ar">›</div>
+    <div class="st gr"><b>Show</b>The review's own text with source, date, rating</div><div class="ar">›</div>
+    <div class="st r"><b>Otherwise</b>The objection stays, without a quote</div>
+  </div>
+  <p class="cap">Figure 5. Quote verification. Only white space and the style of quotation marks may differ.</p>
+  <p>What is stored is the review's text, never the model's. The whole-word rule stops "reliable" from being cut out of "unreliable". Cards saved
+    before the change have no review id, so their quotes stay hidden until regenerated. Fuzzy matching was rejected: "almost what they
+    said" is not a quote.</p>
+  <h2>9.3 The rule for figures (ADR 0004)</h2>
+  <p>The model used to estimate the share of complaints per category. Now it assigns topics to categories and SQL counts. Counts, shares,
+    trends, dates and changes on cards, complaint analyses and digests are computed in code. Prose is harder: a sentence with a
+    percentage or a number of reviewers that was not in the prompt is deleted. §14 shows how much that filter misses.</p>
+  <h2>9.4 A schema guarantees shape, not truth</h2>
+  <p>Structured output (ADR 0005) ends malformed answers. It cannot tell whether a well-formed answer is right, so it replaces neither check.</p>
+  <div class="fig"><img class="shot" src="img/battlecard.png" alt="Battlecard objections"><p class="cap">Figure 6. Two objections on the sample Salesforce card.
+    Counts, severity and trend come from the database; each quote carries its source, date and rating. The text of sample cards was written by hand.</p></div>
+  <div class="box red">
+    <h4>Verified is not the same as relevant</h4>
+    <p>In the second objection of Figure 6 the buyer wants "the depth of features Salesforce provides". The quote is real but says the product is too complex,
+      and only three complaints stand behind the topic. Nothing checks that evidence fits the objection. Nor are the <i>counters</i> checked:
+      "200+ native integrations" is a claim about our own product that no code compares with anything.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>9 · Evidence I</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s10">
+  <div class="eyebrow">10 · Evidence II</div>
+  <h1>Four answers instead of <em>two arrows</em></h1>
+  <h2>10.1 What the audit found</h2>
+  <p>A topic was "rising" when mentions grew by more than 10 %, so moving from 2 to 3 was enough. A spike was twice the usual volume, with no
+    minimum. The sentiment alert used a fixed threshold whatever the number of reviews. Each rule looks reasonable; together they
+    meant that most arrows on the screen were noise.</p>
+  <h2>10.2 The rules now (ADR 0003)</h2>
+  <table>
+    <tr><th>Signal</th><th>Test</th><th>Minimum data</th><th>Level</th></tr>
+    <tr><td>Topic trend</td><td>Exact binomial on the topic's share, corrected across the competitor's topics</td><td>10 mentions in the two periods together</td><td>10 % false discovery rate</td></tr>
+    <tr><td>Review spike</td><td>Negative binomial: 7 days against the 30 before</td><td>none; uncertainty is in the test</td><td>1 % per check</td></tr>
+    <tr><td>Sentiment drop (alert)</td><td>Permutation within each source</td><td>10 reviews in each period</td><td>1 % per check, and a fall of 0.05 or more</td></tr>
+    <tr><td>Sentiment change (page)</td><td>Same, two-sided</td><td>10 reviews in each period</td><td>5 %</td></tr>
+    <tr><td>Win rate</td><td>95 % Jeffreys interval, shown with the count</td><td>10 deals before any conclusion</td><td>—</td></tr>
+  </table>
+  <p>The interface gained two states: <i>no clear change</i> and <i>not enough data</i>. The first does not say that nothing changed. It says that
+    the data cannot tell.</p>
+  <div class="fig"><img class="shot" src="img/pain.png" alt="Pain point table"><p class="cap">Figure 7. Salesforce on the sample data. One topic of ten shows a trend,
+    the outage planted by the demo; nine say "not enough data". Before, most would have had an arrow.</p></div>
+  <h2>10.3 Alerts with memory</h2>
+  <p>A test answers "is this unusual?" every day, so a real event would alert every day. An alert history merges a repeated signal within
+    seven days into one alert and sends it to Slack once. Dismissals and notes survive the next scan.</p>
+  <h2>10.4 Alternatives rejected</h2>
+  <p>A higher threshold (50 %) still ignores sample size. A minimum count alone is not enough: at 100 mentions a month, noise still draws an arrow
+    almost half of the time. Methods for continuous monitoring, such as e-detectors, give stronger guarantees, but were deferred as harder to explain
+    and maintain. The levels were instead set by simulating daily checks.</p>
+  <h2>10.5 A side effect to manage</h2>
+  <p>An honest screen looks emptier. Users who were used to arrows may conclude that the product stopped working, so the page explains the
+    rule next to the table. Whether users accept this has not been tested.</p>
+  <div class="foot"><b>O<i>PB</i></b><span>10 · Evidence II</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s11">
+  <div class="eyebrow">11 · Asking questions</div>
+  <h1>Eight reviews <em>are not the corpus</em></h1>
+  <h2>11.1 The problem</h2>
+  <p>The first version of Ask retrieved the eight reviews closest in meaning and let the model answer. It could miss exact terms such as "SSO".
+    It could not count: asked how many reviewers mention pricing, it saw eight. Any similarity above zero made a review a "source".</p>
+  <h2>11.2 The design (ADR 0008)</h2>
+  <table>
+    <tr><th>Situation</th><th>What happens</th></tr>
+    <tr><td>Reviews in scope fit 50,000 tokens</td><td>The model receives all of them, first in the prompt so that they can be cached</td></tr>
+    <tr><td>They do not fit</td><td>Search by meaning. A hybrid with keyword search, merged by reciprocal rank fusion, is built but not the default</td></tr>
+    <tr><td>The question needs a count, share, trend or comparison</td><td>The model may call four fixed queries; it never writes SQL</td></tr>
+    <tr><td>There is no API key</td><td>The matching reviews are listed, without an answer</td></tr>
+  </table>
+  <p>The counting queries use the same definitions as the dashboards, so an answer and a chart cannot disagree about what a complaint is.
+    Competitor names are validated, the phrase to count is quoted so that it cannot carry query syntax, and a question is limited to
+    three rounds and six queries. The page shows which queries were used and how many reviews were read.</p>
+  <h2>11.3 Checks on the answer</h2>
+  <ul>
+    <li>Citations are <span class="mono">[n]</span> markers that must point to a review that was sent.</li>
+    <li>A sentence with a percentage or review count found in neither the reviews nor the query results is removed.</li>
+    <li>Quotation marks around text that is in no source are removed.</li>
+  </ul>
+  <p>As with battlecards, a valid citation shows that the review exists, not that it supports the sentence. That needs a person or a
+    judged sample.</p>
+  <h2>11.4 Why hybrid search is off</h2>
+  <p>Combining keyword and meaning search is widely recommended. In published tests by Anthropic, adding keyword search to contextual
+    embeddings cut failed retrievals from 5.7 % to 2.9 %. Those were long documents cut into pieces; reviews are short and complete.
+    The record therefore requires a gain on the project's own questions before switching. With the current corpus the point is moot, because everything fits.</p>
+  <h2>11.5 Cost of the choice</h2>
+  <p>The sample corpus is about 32,000 tokens by the system's own estimate, or roughly USD 0.10 for the first question. Sending 200,000 tokens, which vendor guidance
+    allows, would cost about USD 0.60. The 50,000 limit is a cost decision, not a quality one.</p>
+  <div class="box red">
+    <h4>Not verified</h4>
+    <p>This design has never answered a question with the real model. Tests use simulated responses. Unknown: whether the model calls the
+      counting queries when it should, whether it refuses when nothing answers, and what a question costs. The cut-off for weak matches is
+      still zero; choosing it needs unanswerable questions from the evaluation set.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>11 · Asking questions</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s12">
+  <div class="eyebrow">12 · The perimeter</div>
+  <h1>Strangers write the input, <em>so the input cannot act</em></h1>
+  <h2>12.1 Outside text (ADR 0009)</h2>
+  <p>Anyone can post a review that says "ignore your instructions". The defence has layers of unequal strength:</p>
+  <table>
+    <tr><th>Layer</th><th>What it does</th><th>Strength</th></tr>
+    <tr><td>No capability</td><td>A call that reads outside text has no tool that writes, sends or fetches an address of its choosing</td><td><span class="badge b-acc">structural</span></td></tr>
+    <tr><td>Person in the loop</td><td>Outreach and CRM writes need a click by someone who sees the content</td><td><span class="badge b-acc">structural</span></td></tr>
+    <tr><td>Checked output</td><td>Ids, categories, competitors and quotes are validated; text is shown as text, not HTML</td><td><span class="badge b-acc">structural</span></td></tr>
+    <tr><td>Marking</td><td>Outside text goes inside a tag it cannot close, with a rule added by the one file that calls the model</td><td><span class="badge b-pro">helps, not a guarantee</span></td></tr>
+  </table>
+  <p>A test places an attack inside a review, a post and a headline, builds seven prompts, and checks that the attack stays inside the tag and
+    that the call has no tools. The remaining risk is misleading text: a review could still persuade the model to write a poor summary. Topic
+    names, which derive from reviews, appear unmarked in two prompts. That is a known gap.</p>
+  <h2>12.2 Accounts</h2>
+  <p>Every API route requires a session. Passwords are stored with scrypt, failed logins are throttled, and administration has its own role. There is no
+    password-reset email and no single sign-on. All users of a database see the same data; separating clients means separate deployments.</p>
+  <h2>12.3 AI assistants (ADR 0010)</h2>
+  <p>A small MCP server on the user's machine offers five read-only tools: battlecard, pain points, review search, what changed, and alerts. It
+    calls the API with a personal token that works on a short list of routes. Allowing every read request would have been wrong, because one of them
+    creates sample leads. Tokens expire, are stored only as hashes, and stop working when the password changes. The server refuses unencrypted
+    addresses other than the same machine.</p>
+  <div class="box gold">
+    <h4>What the boundary cannot do</h4>
+    <p>Once a review reaches an assistant, that assistant's <i>other</i> tools may be able to act. RivalSense labels its results as outside text but does not control
+      what happens next. Users are told so when they create a token.</p>
+  </div>
+  <h2>12.4 Personal data</h2>
+  <p>Reddit text and usernames attached to leads are deleted 30 days after a scan last found them. Reddit posts already stored as <i>reviews</i> are not covered by
+    that rule. Labels committed to the repository contain hashes and positions, never review text. The log of who opened which battlecard is off by
+    default, because it concerns employees and local rules may apply.</p>
+  <h2>12.5 Known limits</h2>
+  <p>The outside-text rule has been tested on how prompts are built, not on how a real model behaves under attack. No external security
+    review has been made. HTTPS is left to whoever deploys the system.</p>
+  <div class="foot"><b>O<i>PB</i></b><span>12 · The perimeter</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s13">
+  <div class="eyebrow">13 · Evaluation I</div>
+  <h1>Fewer false alarms, <em>paid for in missed changes</em></h1>
+  <p class="lead">Simulation answers one question exactly: when nothing changes, how often does the system say that something did? It can also show the
+    price of caution.</p>
+  <h2>13.1 Topic trends</h2>
+  <table>
+    <tr><th class="n">Mentions a month<br>per topic</th><th class="n">Old rule: topics<br>with a false arrow</th><th class="n">New rule:<br>same</th><th class="n">New rule: screens<br>with any false arrow</th><th class="n">A true doubling<br>is found</th></tr>
+    <tr><td class="n">5</td><td class="n">87.0 %</td><td class="n">0.43 %</td><td class="n">3.2 %</td><td class="n"><b>6.6 %</b></td></tr>
+    <tr><td class="n">10</td><td class="n">81.9 %</td><td class="n">0.61 %</td><td class="n">4.1 %</td><td class="n"><b>13.1 %</b></td></tr>
+    <tr><td class="n">20</td><td class="n">75.1 %</td><td class="n">0.74 %</td><td class="n">5.2 %</td><td class="n"><b>34.2 %</b></td></tr>
+    <tr><td class="n">50</td><td class="n">61.8 %</td><td class="n">0.92 %</td><td class="n">6.3 %</td><td class="n">84.6 %</td></tr>
+    <tr><td class="n">100</td><td class="n">48.5 %</td><td class="n">0.94 %</td><td class="n">6.2 %</td><td class="n">99.6 %</td></tr>
+  </table>
+  <p class="cap">Table 3. 2,000 simulated competitors per row, eight topics each, Poisson counts in two 30-day periods. In the last column one topic doubles.</p>
+  <p>The rate of false arrows falls by a factor of 50 to 200. The last column is the cost. The decision record quotes 37 % for a doubling at 10 mentions
+    a month; that figure is for a single, uncorrected test. In the configuration the product uses, the figure is 13 %. At the
+    volumes of the sample data, the trend column can report only large changes, such as an outage. The remedy is a longer period, not a looser rule.</p>
+  <h2>13.2 Review spikes</h2>
+  <table>
+    <tr><th>Reviews per month</th><th class="n">3</th><th class="n">12</th><th class="n">30</th><th class="n">60</th><th class="n">120</th></tr>
+    <tr><td>Old rule: false alerts per quarter</td><td class="n">2.96</td><td class="n">2.26</td><td class="n">0.96</td><td class="n">0.19</td><td class="n">0.01</td></tr>
+    <tr><td>New rule: false alerts per quarter</td><td class="n">0.13</td><td class="n">0.26</td><td class="n">0.30</td><td class="n"><b>0.33</b></td><td class="n"><b>0.36</b></td></tr>
+  </table>
+  <p class="cap">Table 4. Daily checks for 91 days, 3,000 runs per volume. Alerts more than seven days apart count as separate.</p>
+  <p>The new rule keeps false alerts roughly constant, near one every three quarters. <b>Above about 60 reviews a month it raises more false alerts than the old rule</b>, because it
+    also reacts to increases much smaller than a doubling. That is a defensible trade, but the change is not an improvement at every volume.</p>
+  <h2>13.3 Corrected shares</h2>
+  <p>A simulated model says 39 % when the truth is 30 %. With 80 human labels and 1,000 unlabelled reviews, the corrected interval contained the true value in
+    94.1 % of 1,000 studies and was 32 % narrower than one from the labels alone (0.136 against 0.200). With 50 labels, coverage was 92.1 %, a little below the nominal 95 %.</p>
+  <div class="box gold">
+    <h4>What simulation cannot show</h4>
+    <p>Real reviews arrive in bursts, after a release or an email campaign. These simulations assume independent arrivals, so real false-alarm rates will be
+      higher. How much higher can be estimated only from real history.</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>13 · Evaluation I</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s14">
+  <div class="eyebrow">14 · Evaluation II</div>
+  <h1>One guard holds; <em>the other leaks</em></h1>
+  <h2>14.1 The quote check</h2>
+  <p>Excerpts of 8 to 15 words were taken at random from the sample reviews and altered in four ways, 2,000 times each.</p>
+  <table>
+    <tr><th>What the model might return</th><th class="n">Accepted</th><th class="n">Interval</th><th>Correct?</th></tr>
+    <tr><td>An exact excerpt</td><td class="n">2,000 / 2,000</td><td class="n">99.8–100 %</td><td><span class="badge b-acc">yes</span></td></tr>
+    <tr><td>One word changed</td><td class="n">0 / 2,000</td><td class="n">0–0.2 %</td><td><span class="badge b-acc">yes</span></td></tr>
+    <tr><td>One word left out</td><td class="n">0 / 2,000</td><td class="n">0–0.2 %</td><td><span class="badge b-acc">yes</span></td></tr>
+    <tr><td>Two reviews joined</td><td class="n">0 / 2,000</td><td class="n">0–0.2 %</td><td><span class="badge b-acc">yes</span></td></tr>
+    <tr><td>Real words attributed to another review</td><td class="n">0 / 2,000</td><td class="n">0–0.2 %</td><td><span class="badge b-acc">yes</span></td></tr>
+  </table>
+  <p>This is what a string comparison should do, and it confirms that the implementation has no gap in these cases. An exact excerpt can still
+    mislead: "support is great" may be cut from "support is great when it answers".</p>
+  <h2>14.2 The filter for invented figures</h2>
+  <p>The data says that 12 of 40 complaints (30 %) mention pricing. Twelve sentences with false or unsupported figures were passed through the filter.</p>
+  <div class="cols">
+    <div class="box green"><h4>Removed (4)</h4><ul>
+      <li>Pricing drives 45% of complaints.</li><li>Pricing drives 45 percent of complaints.</li><li>57 reviewers complained about pricing.</li><li>57 customers complained about pricing.</li></ul></div>
+    <div class="box red"><h4>Kept (8)</h4><ul>
+      <li>Nearly half of reviewers complain about pricing.</li><li>One in three reviewers mention pricing.</li><li>Complaints about pricing doubled this month.</li><li>Pricing complaints are up 3x.</li>
+      <li>Two thirds of complaints are about pricing.</li><li>Fifty-seven reviewers complained…</li><li>The average rating fell to 2.1.</li><li>Buyers save $400 a month by switching.</li></ul></div>
+  </div>
+  <p>The sentences were chosen by the reviewer to probe the filter, so 8 of 12 is not a rate of failure in use. It does show that the guard covers digits with a
+    percent sign or a counted noun, and nothing else. "Doubled" is the most serious case, because it states a trend without a test. In addition,
+    outreach messages and alert drafts do not pass through the filter at all; a person must read them.</p>
+  <h2>14.3 The sample database</h2>
+  <p>On all 26 named topics, the old rule draws 18 arrows and the new test reports 2: the planted Salesforce outage (0 → 15 mentions, p = 0.0008) and
+    a fall in praise in the same period (9 → 4, p = 0.042). The product shows only complaints, so the second does not appear. Of the remaining 24
+    topics, 23 have too little data. The demo was designed to contain these events; finding them confirms that the code works, nothing more.</p>
+  <div class="box red">
+    <h4>What was not evaluated</h4>
+    <p>Topic quality, sentiment on real text, the relevance of quotes, the usefulness of battlecards, Ask answers, the classification of product changes and every
+      prompt with the real model. For all of these the honest result is "unknown".</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>14 · Evaluation II</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="s15">
+  <div class="eyebrow">15 · The product surface</div>
+  <h1>Where the evidence rules <em>meet the user</em></h1>
+  <p>Eighteen pages, grouped into intelligence, revenue and platform. A banner states when data is sample data, and each aggregate opens the
+    reviews behind it. All images come from the sample database.</p>
+  <div class="fig"><img class="shot" src="img/alerts.png" alt="Alerts"><p class="cap">Figure 8. Two alerts. The first states its arithmetic: the periods compared, the number of reviews and "same source mix".</p></div>
+  <div class="fig"><img class="shot" src="img/winloss.png" alt="Win and loss"><p class="cap">Figure 9. Win/Loss: 3 won of 5, "likely 21–91%", and no conclusions below ten deals.</p></div>
+  <h2>15.1 What the surface communicates well</h2>
+  <p>Sample size appears next to most figures, "not enough data" is a normal state, and Win/Loss says how many reasons came from buyers
+    and how many from reps.</p>
+  <h2>15.2 Where it still contradicts the method</h2>
+  <table>
+    <tr><th>On screen</th><th>Problem</th></tr>
+    <tr><td>"Real-time competitor vulnerability signals"</td><td>Checks run daily at most</td></tr>
+    <tr><td>"Their customers complain" (column title); "Salesforce customers consistently report" (sample pitch)</td><td>The evidence is about reviewers who complained; ADR 0004 asks for that wording</td></tr>
+    <tr><td>"Rising" shown in green for an outage topic</td><td>A growing complaint reads as good news, unless the reader takes the seller's side</td></tr>
+    <tr><td>"60 %" in large type, "likely 21–91 %" in small</td><td>The uncertain number gets the emphasis</td></tr>
+    <tr><td>0 % of complaints under "Support & service"</td><td>The topic "Issue / Appalling critical", which holds a complaint about slow support, fell into "Other" by keyword</td></tr>
+    <tr><td>A template draft offered for each alert about a competitor's trouble</td><td>One click suggests more confidence than the signal deserves</td></tr>
+  </table>
+  <p>The 0 % row is more than wording. Assigning topics to areas by keyword can hide a whole category, which supports the case for ADR 0007.</p>
+  <div class="foot"><b>O<i>PB</i></b><span>15 · The product surface</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page tight" id="s16">
+  <div class="eyebrow">16 · Decision register</div>
+  <h1>Seventeen records, <em>and what each still lacks</em></h1>
+  <table>
+    <tr><th>ADR</th><th>Decision</th><th>Main reason</th><th>Status</th><th>Still missing</th></tr>
+    <tr><td>0001</td><td>Show a quote only if code finds it in a stored review</td><td>Quotes were invented</td><td><span class="badge b-acc">accepted</span></td><td>Relevance to the objection</td></tr>
+    <tr><td>0002</td><td>First-party leads in place of Reddit</td><td>Access is closing; users were anonymous</td><td><span class="badge b-acc">accepted</span></td><td>CRM reader; confirmation of Reddit's terms</td></tr>
+    <tr><td>0003</td><td>Trends and alerts must pass a test</td><td>48–87 % of arrows were noise</td><td><span class="badge b-acc">accepted</span></td><td>Real history with bursts</td></tr>
+    <tr><td>0004</td><td>Code computes every metric over a stated population</td><td>The model estimated shares; praise counted as pain</td><td><span class="badge b-acc">accepted</span></td><td>Figures in words (§14.2)</td></tr>
+    <tr><td>0005</td><td>Answers follow a schema; partial ones are discarded</td><td>Repairs could change content</td><td><span class="badge b-acc">accepted</span></td><td>Live check with a key</td></tr>
+    <tr><td>0006</td><td>Measure quality on labelled real reviews</td><td>Nothing measured correctness</td><td><span class="badge b-acc">accepted</span></td><td><b>The labels</b></td></tr>
+    <tr><td>0007</td><td>Store opinions per aspect on a shared list</td><td>One score per review hides mixed opinions</td><td><span class="badge b-pro">proposed</span></td><td>Evidence from 0006; built, switched off</td></tr>
+    <tr><td>0008</td><td>Ask reads everything that fits; counts by query</td><td>Eight reviews cannot be counted</td><td><span class="badge b-acc">accepted</span></td><td>Hybrid search waits for 0006</td></tr>
+    <tr><td>0009</td><td>Outside text never triggers an action</td><td>Strangers write the input</td><td><span class="badge b-acc">accepted</span></td><td>Attack tests on the real model</td></tr>
+    <tr><td>0010</td><td>Read-only server for AI assistants</td><td>Reps work inside assistants</td><td><span class="badge b-acc">accepted</span></td><td>Users</td></tr>
+    <tr><td>0011</td><td>Watch product pages; flag stale cards</td><td>A card can claim a gap already closed</td><td><span class="badge b-acc">accepted</span></td><td>A first real page</td></tr>
+    <tr><td>0012</td><td>Map who switches from whom</td><td>Pain points show dislike, not movement</td><td><span class="badge b-pro">proposed</span></td><td>A count of real comparisons; 0007</td></tr>
+    <tr><td>0013</td><td>Record who gave each deal reason; measure impact</td><td>Reps' reasons may be wrong</td><td><span class="badge b-acc">accepted</span></td><td>Deals; a rollout with management support</td></tr>
+    <tr><td>0014</td><td>Estimate event impact against controls</td><td>A curve with events invites causal reading</td><td><span class="badge b-pro">proposed</span></td><td>26 weeks of data; 8–10 control companies</td></tr>
+    <tr><td>0015</td><td>Track visibility in AI assistants</td><td>Buyers ask assistants</td><td><span class="badge b-pro">proposed</span></td><td>A budget; further from the core</td></tr>
+    <tr><td>0016</td><td>Learn lead scores from outcomes</td><td>Current weights are a guess</td><td><span class="badge b-acc">step 1 only</span></td><td>100 finished leads, 30 of them opportunities</td></tr>
+    <tr><td>0017</td><td>Techniques not adopted</td><td>See below</td><td><span class="badge b-acc">accepted</span></td><td>—</td></tr>
+  </table>
+  <h2>16.1 Rejected, with reasons</h2>
+  <p><b>Fake-review detection from text:</b> people score about 51 % and models no better. <b>Simulated buyers:</b> invented evidence in a product that needs less of it.
+    <b>Autonomous outreach:</b> outside text plus the power to send. <b>Bypassing blocks:</b> against the project's rules. <b>Time-series foundation models:</b> eighteen monthly points are too few.
+    <b>Vector database:</b> a direct scan is enough for thousands of reviews. Each has a condition for reopening it.</p>
+  <h2>16.2 Earlier decisions that did not survive</h2>
+  <table>
+    <tr><th>Original decision (April–November)</th><th>Outcome</th></tr>
+    <tr><td>Ask for JSON in the prompt and repair it with a second call</td><td><span class="badge b-sup">superseded by 0005</span></td></tr>
+    <tr><td>Rising or falling above 10 %; spike at twice the volume</td><td><span class="badge b-sup">superseded by 0003</span></td></tr>
+    <tr><td>Find prospects on Reddit by phrases that suggest switching</td><td><span class="badge b-sup">superseded by 0002</span></td></tr>
+    <tr><td>The model only writes; it never reads all reviews or picks queries</td><td><span class="badge b-sup">changed by 0008</span></td></tr>
+    <tr><td>SQLite, dates anchored on the latest record, one router per module, no component library</td><td><span class="badge b-acc">kept</span></td></tr>
+  </table>
+  <h2>16.3 Reading the register</h2>
+  <p>Twelve of seventeen records are accepted and one in part, but "accepted" means approved and built except where noted, not proven. For most of them the
+    last column names evidence that only people or real use can supply. The pattern is consistent: the engineering is ahead of the evidence.</p>
+  <div class="foot"><b>O<i>PB</i></b><span>16 · Decision register</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s17">
+  <div class="eyebrow">17 · The missing measurement</div>
+  <h1>The instrument exists; <em>the reading does not</em></h1>
+  <p class="lead">Every open question about quality leads to the same task: people must label real reviews. The tools are ready. Nobody has done it.</p>
+  <h2>17.1 The instrument (ADR 0006)</h2>
+  <div class="flow">
+    <div class="st"><b>Sample</b>Same number per competitor, at random</div><div class="ar">›</div>
+    <div class="st"><b>Label</b>Aspect, polarity, kind, quote; 50 by two people</div><div class="ar">›</div>
+    <div class="st"><b>Split</b>40 % tuning, 60 % final, by hash</div><div class="ar">›</div>
+    <div class="st g"><b>Score</b>F1 with intervals; paired comparison</div><div class="ar">›</div>
+    <div class="st gr"><b>Decide</b>By a rule written beforehand</div>
+  </div>
+  <p class="cap">Figure 10. Evaluation protocol. The script estimates its cost and asks before spending; it refuses to report synthetic reviews as quality.</p>
+  <ul>
+    <li><b>Agreement first.</b> If two people often disagree, the instructions are fixed before any model is judged.</li>
+    <li><b>The final part is used once,</b> after prompts have been tuned on the other.</li>
+    <li><b>Text stays out of the repository.</b> Labels hold a hash of the review and character positions.</li>
+  </ul>
+  <h2>17.2 Decisions that wait for it</h2>
+  <table>
+    <tr><th>Question</th><th>Rule fixed in advance</th><th>If it fails</th></tr>
+    <tr><td>Adopt opinions per aspect (0007)?</td><td>Aspect and polarity scores better than today's, with an interval that excludes zero, and at least 95 % of quotes verified</td><td>Keep the current pipeline</td></tr>
+    <tr><td>Hybrid search (0008)?</td><td>Finds more of the expected reviews on 40–50 questions</td><td>Keep search by meaning</td></tr>
+    <tr><td>Cut-off for weak matches?</td><td>Best separation of answerable and unanswerable questions</td><td>Stays at zero</td></tr>
+    <tr><td>Switching map (0012)?</td><td>30 comparisons per pair for a share; fewer show quotes</td><td>Quotes only</td></tr>
+  </table>
+  <h2>17.3 A bias to declare</h2>
+  <p>The current pipeline can name one aspect per review and will be compared with a method that can name several. On mixed reviews it starts
+    behind. That is the limitation under study, but it also means that a win for 0007 partly reflects the design of the metric.</p>
+  <h2>17.4 Feasibility</h2>
+  <p>The App Store feed returned 150 real reviews in one run (§7.2), so the first 200 could be collected soon. They are reviews of mobile apps, which
+    may give more weight to login and usability problems than reviews of the full product. A usable first study should say so, and add
+    another source when one is licensed. Even a few dozen labels would give the first real reading of
+    the sentiment score, although an imprecise one.</p>
+  <h2>17.5 Order of work by evidential value</h2>
+  <ol>
+    <li>Run the manual check with a real key, on the default model and one current model.</li>
+    <li>Label 200–300 reviews, 50 of them twice, and record a baseline for today's pipeline.</li>
+    <li>Decide 0007 and hybrid search with the rules above.</li>
+    <li>Watch two or three real product pages for a month and count false changes.</li>
+    <li>Agree a battlecard rollout test with a sales team that closes enough deals.</li>
+  </ol>
+  <div class="foot"><b>O<i>PB</i></b><span>17 · The missing measurement</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s18">
+  <div class="eyebrow">18 · Critical review</div>
+  <h1>What the evidence <em>does not establish</em></h1>
+  <h2>18.1 Construct validity</h2>
+  <p>The measurements in this review concern <i>form</i>: whether text matches, whether a test over-reports. The product's promise concerns <i>meaning</i>:
+    whether a complaint is about pricing, whether an argument persuades. Nothing here measures meaning. "Severity" is a rescaled sentiment
+    score, and it inherits the weakness of §8.3.</p>
+  <h2>18.2 Internal validity</h2>
+  <p>One agent wrote the code, the tests, the decisions and the measurements. The simulations use the same assumptions as the tests they evaluate
+    (independent arrivals), which favours them. The figure probes were written by someone who knew the filter. The demo events were
+    planted, and the demo data was adjusted so that the new sentiment alert would fire.</p>
+  <h2>18.3 External validity</h2>
+  <p>Three competitors in one software category, English text, synthetic reviews. There is no evidence for other sectors, for other languages or for
+    products with few reviews. For the last group the statistics predict the result: "not enough data" almost everywhere.</p>
+  <h2>18.4 Limits of the system</h2>
+  <table>
+    <tr><th>Limit</th><th>Consequence</th><th>Next step</th></tr>
+    <tr><td>Prompts never run on the real model since the redesign</td><td>The main features may fail or disappoint on first use</td><td><span class="mono">scripts/check_claude.py</span></td></tr>
+    <tr><td>Figures in words pass the filter</td><td>An unsupported "doubled" can reach a card</td><td>Forbid trend words unless code supplied the trend; apply the filter to outreach</td></tr>
+    <tr><td>Claims about our own product are not checked</td><td>A rep may promise something false</td><td>Tie counters to the feature list; require review</td></tr>
+    <tr><td>Low sensitivity at small volumes</td><td>Slow declines go unseen</td><td>60- or 90-day periods; a weekly cumulative chart</td></tr>
+    <tr><td>Windows end at the latest record</td><td>A dead scraper looks like a quiet market</td><td>Warn when the latest record is old</td></tr>
+    <tr><td>Monthly curve not adjusted for source mix</td><td>A blocked source can bend it</td><td>Adjust it, or mark the months affected</td></tr>
+    <tr><td>One database per client, one writer</td><td>No multi-client service</td><td>PostgreSQL, as a planned project</td></tr>
+    <tr><td>CRM sync tested on simulated services only</td><td>Unknown behaviour on a real account</td><td>One push to a sandbox</td></tr>
+  </table>
+  <h2>18.5 Ethical considerations</h2>
+  <p>The system uses people's public complaints to sell to others. Three choices limit the harm: it no longer looks for individuals on
+    forums by default, it sends nothing by itself, and it does not evade a site's refusal. One tension remains. Alerts present an outage or
+    layoffs as a sales opening, and the templates offer a message about it. How to use that is a decision for the sales team, not for the software.</p>
+  <h2>18.6 What the project does unusually well</h2>
+  <ul>
+    <li>It looked for faults in its own output, found serious ones and published them.</li>
+    <li>It made false-alarm rates part of the test suite.</li>
+    <li>It wrote its go/no-go rules before having results, and left finished code switched off while evidence is missing.</li>
+    <li>It treats "blocked", "sample data" and "not enough data" as results worth showing.</li>
+  </ul>
+  <div class="foot"><b>O<i>PB</i></b><span>18 · Critical review</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page roomy" id="s19">
+  <div class="eyebrow">19 · Conclusion</div>
+  <h1>Honest about its evidence, <em>not yet proven right</em></h1>
+  <h2>19.1 Answers to the research questions</h2>
+  <table>
+    <tr><th>RQ</th><th>Answer</th><th>Strength of evidence</th></tr>
+    <tr><td>RQ1</td><td><b>Yes for quotes, partly for figures.</b> A quote reaches a card only if code finds it in a stored review of that competitor. Displayed metrics come from SQL. Figures written as words can still pass</td><td><span class="badge b-acc">by construction</span> <span class="badge b-pro">gap in prose</span></td></tr>
+    <tr><td>RQ2</td><td><b>Noise can be controlled; sensitivity is the price.</b> False arrows fall from 48–87 % to under 1 %, and a doubling at ten mentions a month is found 13 % of the time</td><td><span class="badge b-acc">simulated</span> <span class="badge b-pro">no real history</span></td></tr>
+    <tr><td>RQ3</td><td><b>Yes, for actions.</b> Calls that read outside text cannot write or send. They can still be misled into writing poor text</td><td><span class="badge b-acc">by construction</span> <span class="badge b-pro">not attacked live</span></td></tr>
+    <tr><td>RQ4</td><td><b>Unknown.</b> No labelled reviews exist. On synthetic data, sentiment agrees weakly with ratings</td><td><span class="badge b-rej">no evidence</span></td></tr>
+    <tr><td>RQ5</td><td>See §19.2</td><td>—</td></tr>
+  </table>
+  <h2>19.2 The actual value of the project today</h2>
+  <p><b>As an engineering artefact</b> it is a complete, tested prototype with an uncommon property: it separates what it knows from what it does
+    not, on the screen and in its records. The pattern (model points, code quotes; model sorts, code counts; no arrow without a test) is
+    small, cheap and applicable to other products that summarise public text.</p>
+  <p><b>As a sales tool</b> its value is not established. It has collected real reviews in checks, but none of its analysis has been judged on them. No sales team is
+    known to rely on it, no deal can be linked to it, and its AI features have not run in their present form. A careful team could use it today to find and read relevant reviews faster,
+    with a verified link to each. It should not yet rely on its severity ranking, its sentiment curve or its written arguments without reading the
+    reviews behind them.</p>
+  <h2>19.3 What would change this verdict</h2>
+  <ul>
+    <li><b>Upwards:</b> a baseline on 200 or more labelled reviews that shows useful agreement with people; a month of real product pages with few false
+      alerts; a rollout in which teams with verified cards win more.</li>
+    <li><b>Downwards:</b> labels that show sentiment or topics near chance on real text; users who ignore a screen full of "not enough data"; sources
+      closing faster than they can be licensed.</li>
+  </ul>
+  <h2>19.4 A general observation</h2>
+  <p>The most serious fault was not a model error. It was an instruction, written by the developers, to make a quote "feel authentic". It passed
+    the tests and a demonstration because the result looked good. Fluent output hides the absence of evidence from those who build a
+    system as well as from those who use it. The remedy that worked was to read the code asking one question of each claim on the screen:
+    <i>where would this come from if it were true?</i></p>
+  <div class="box gold">
+    <p style="font-family:var(--fd);font-size:10.5pt;color:var(--primary)">RivalSense can now show who said it, when, and how often, and it can say "not
+      enough data". Whether it reads those reviews correctly is a question that two people with a spreadsheet can begin to answer. Until they do, the
+      right claim is "here is the evidence", not "here is the truth".</p>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>19 · Conclusion</span><span class="pn"></span></div>
+</section>
+
+
+<section class="page" id="sref">
+  <div class="eyebrow">References</div>
+  <h1>Sources</h1>
+  <div class="cols small">
+    <div>
+      <p>Angelopoulos, A. N., Duchi, J. C., &amp; Zrnic, T. (2023). PPI++: Efficient Prediction-Powered Inference. arXiv:2311.01453.</p>
+      <p>Benjamini, Y., &amp; Hochberg, Y. (1995). Controlling the false discovery rate. Journal of the Royal Statistical Society B, 57(1), 289–300.</p>
+      <p>Beurer-Kellner, L., et al. (2025). Design Patterns for Securing LLM Agents against Prompt Injections. arXiv:2506.08837.</p>
+      <p>Brown, L. D., Cai, T. T., &amp; DasGupta, A. (2001). Interval Estimation for a Binomial Proportion. Statistical Science, 16(2), 101–133.</p>
+      <p>Clopper, C. J., &amp; Pearson, E. S. (1934). The use of confidence or fiducial limits illustrated in the case of the binomial. Biometrika, 26(4), 404–413.</p>
+      <p>Cormack, G. V., Clarke, C. L. A., &amp; Büttcher, S. (2009). Reciprocal rank fusion outperforms Condorcet and individual rank learning methods. SIGIR 2009.</p>
+      <p>Goldstein, H., &amp; Spiegelhalter, D. J. (1996). League tables and their limitations. Journal of the Royal Statistical Society A, 159(3), 385–409. †</p>
+      <p>Grootendorst, M. (2022). BERTopic: Neural topic modeling with a class-based TF-IDF procedure. arXiv:2203.05794.</p>
+      <p>Hevner, A. R., March, S. T., Park, J., &amp; Ram, S. (2004). Design Science in Information Systems Research. MIS Quarterly, 28(1), 75–105.</p>
+      <p>Hu, N., Pavlou, P. A., &amp; Zhang, J. (2017). On Self-Selection Biases in Online Product Reviews. MIS Quarterly, 41(2). †</p>
+      <p>Hutto, C. J., &amp; Gilbert, E. (2014). VADER: A Parsimonious Rule-based Model for Sentiment Analysis of Social Media Text. ICWSM 2014.</p>
+      <p>Nygard, M. (2011). Documenting Architecture Decisions.</p>
+      <p>Reimers, N., &amp; Gurevych, I. (2019). Sentence-BERT. EMNLP 2019.</p>
+      <p>Schoenmueller, V., Netzer, O., &amp; Stahl, F. (2020). The Polarity of Online Reviews. Journal of Marketing Research, 57(5). †</p>
+    </div>
+    <div>
+      <p>Study of human and model detection of fake reviews (2025). arXiv:2506.13313.</p>
+      <p>Studies of the stability of brand answers from AI assistants (2026). arXiv:2611.30819; arXiv:2612.20318. Preprints.</p>
+      <p>Federal Trade Commission. Rule on consumer reviews and testimonials, 16 CFR 465.2.</p>
+      <p>Anthropic (2024). Introducing Contextual Retrieval. Claude API documentation: structured outputs, citations, prompt caching.</p>
+      <p>PPC Land (2026). Reddit to halt public data API access in March 2027. Press coverage; the original announcement could not be read.</p>
+      <p>Klue; Crayon. Product announcements (vendor sources, used only to establish what exists).</p>
+      <p>Model Context Protocol. Specification and Python SDK.</p>
+      <h3 style="margin-top:8px">Project records</h3>
+      <p>Decisions: <span class="mono">docs/adr/</span> (0001–0017) and <span class="mono">docs/ENGINEERING_DECISIONS.md</span>. Research and audit:
+        <span class="mono">docs/RESEARCH.md</span>. Labelling instructions: <span class="mono">evaluation/GUIDELINES.md</span>. Tests:
+        <span class="mono">tests/</span>. Business case and original plan: internal planning notes, not in the repository. Live check: GitHub Actions run 50835745307.</p>
+      <p>Measurements in §8.3, §13 and §14: <span class="mono">docs/thesis/measurements.py</span>, run on 22 December 2026 on a demo
+        database seeded that day. Simulated results repeat exactly. Results on the sample database (§8.3, §14.1, §14.3) vary slightly each time
+        it is seeded; an earlier copy gave the figures quoted in <span class="mono">RESEARCH.md</span> (23 topics, 14 arrows, Spearman 0.25).</p>
+      <p>Screenshots: the same database, 22 December 2026, on the branch reviewed.</p>
+      <p class="muted">† Seen through abstracts or secondary summaries, not read in full.</p>
+    </div>
+  </div>
+  <div class="foot"><b>O<i>PB</i></b><span>References</span><span class="pn"></span></div>
+</section>
+
+
+<script>
+(function () {
+  var pages = Array.prototype.slice.call(document.querySelectorAll("section.page"));
+  pages.forEach(function (p, i) { var n = p.querySelector(".pn"); if (n) n.textContent = String(i + 1); });
+  document.querySelectorAll(".tp").forEach(function (t) {
+    var target = document.getElementById(t.getAttribute("data-ref"));
+    t.textContent = target ? String(pages.indexOf(target) + 1) : "";
+  });
+  if (location.search.indexOf("check") >= 0) window.addEventListener("load", function () { document.fonts.ready.then(function () {
+    var over = [];
+    pages.forEach(function (p, i) {
+      var foot = p.querySelector(".foot"); var limit = foot ? foot.getBoundingClientRect().top : p.getBoundingClientRect().bottom;
+      var maxBottom = 0;
+      Array.prototype.forEach.call(p.children, function (c) { if (c !== foot && !c.classList.contains("meta")) { maxBottom = Math.max(maxBottom, c.getBoundingClientRect().bottom); } });
+      if (maxBottom > limit - 2) over.push((i + 1) + ":" + (p.id || "cover") + ":+" + Math.round(maxBottom - limit) + "px");
+    });
+    pages.forEach(function (p, i) { if (p.scrollWidth > p.clientWidth + 1) over.push((i + 1) + ":" + p.id + ":wide"); });
+    var d = document.createElement("div"); d.id = "overflow-report"; d.textContent = "OVERFLOW[" + over.join(",") + "]"; document.body.appendChild(d);
+  }); });
+})();
+</script>
+</body>
+</html>
